@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Workouts & diet{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Workouts & diet</h1><p class="page-sub mb-0">Build templates once, assign to many members - or let the smart engine suggest one from a member's profile.</p></div>
+  {% if user|has_role:"manager,trainer" %}<div class="dropdown"><button class="btn btn-gym dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-plus-lg"></i> New</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="{% url 'workouts:plan_add' %}">Workout plan</a></li>
+      {% if gym.feature_diet %}<li><a class="dropdown-item" href="{% url 'workouts:diet_add' %}">Diet plan</a></li>{% endif %}
+      <li><a class="dropdown-item" href="{% url 'workouts:exercise_add' %}">Exercise</a></li>
+      {% if gym.feature_diet %}<li><a class="dropdown-item" href="{% url 'workouts:food_add' %}">Food</a></li>{% endif %}
+    </ul></div>{% endif %}
+</div>
+<ul class="nav nav-tabs mb-3">
+  {% for key, label in "plans:Workout plans,exercises:Exercise library,diets:Diet plans,foods:Nepali foods"|split_pairs %}
+  {% if gym.feature_diet or key != 'diets' and key != 'foods' %}<li class="nav-item"><a class="nav-link {% if tab == key %}active{% endif %}" href="?tab={{ key }}">{{ label }}</a></li>{% endif %}
+  {% endfor %}
+</ul>
+
+{% if tab == "plans" %}
+<div class="row g-3">{% for p in plans %}
+  <div class="col-md-6 col-xl-4" data-aos="fade-up"><a href="{% url 'workouts:plan' p.pk %}" class="card card-hover p-4 h-100 d-block text-decoration-none text-body">
+    <div class="d-flex justify-content-between"><span class="badge text-bg-dark">{{ p.get_goal_display }}</span><small class="text-muted">{{ p.get_level_display }}</small></div>
+    <h4 class="mt-2 mb-1">{{ p.name }}</h4><p class="small text-muted mb-2">{{ p.description|truncatechars:110 }}</p>
+    <small><i class="bi bi-calendar-week text-primary-gym"></i> {{ p.days.count }} days · <i class="bi bi-people"></i> {{ p.n }} assigned</small></a></div>
+{% empty %}<div class="card p-4 text-center"><div data-lottie="empty" style="height:140px"></div><p class="text-muted">No workout templates yet. Create one, or open a member and click <b>Smart suggest</b>.</p></div>{% endfor %}</div>
+
+{% elif tab == "exercises" %}
+<div class="d-flex flex-wrap gap-2 mb-3"><a href="?tab=exercises" class="btn btn-sm {% if not muscle %}btn-gym{% else %}btn-outline-light{% endif %}">All</a>
+  {% for v, l in muscles %}<a href="?tab=exercises&muscle={{ v }}" class="btn btn-sm {% if muscle == v %}btn-gym{% else %}btn-outline-light{% endif %}">{{ l }}</a>{% endfor %}</div>
+<div class="row g-3">{% for e in exercises %}
+  <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="fade-up"><div class="card card-hover h-100 overflow-hidden">
+    {% if e.image %}<div class="zoom-img" style="height:140px"><img src="{{ e.image.url }}" style="width:100%;height:100%;object-fit:cover" alt=""></div>{% endif %}
+    <div class="p-3"><div class="d-flex justify-content-between"><b>{{ e.name }}</b>{% if user|has_role:"manager,trainer" %}<a href="{% url 'workouts:exercise_edit' e.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</div>
+      <small class="text-muted">{{ e.muscle_group }} · {{ e.equipment }} · {{ e.get_level_display }}</small>
+      <p class="small mt-2 mb-1">{{ e.instructions|truncatechars:120 }}</p>
+      {% if e.video_url %}<a href="{{ e.video_url }}" target="_blank" rel="noopener" class="small"><i class="bi bi-youtube"></i> Watch</a>{% endif %}</div>
+  </div></div>{% endfor %}</div>
+
+{% elif tab == "diets" %}
+<div class="row g-3">{% for d in diets %}
+  <div class="col-md-6 col-xl-4" data-aos="fade-up"><a href="{% url 'workouts:diet' d.pk %}" class="card card-hover p-4 h-100 d-block text-decoration-none text-body">
+    <span class="badge text-bg-dark">{{ d.get_goal_display }}</span><h4 class="mt-2 mb-1">{{ d.name }}</h4>
+    <small class="text-muted">{% if d.target_calories %}{{ d.target_calories }} kcal · {% endif %}{{ d.items.count }} items · {{ d.n }} assigned</small></a></div>
+{% empty %}<p class="text-muted">No diet templates yet.</p>{% endfor %}</div>
+
+{% else %}
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover">
+  <thead><tr><th>Food</th><th>नेपाली</th><th>Serving</th><th>kcal</th><th>Protein</th><th>Carbs</th><th>Fat</th><th></th></tr></thead>
+  <tbody>{% for f in foods %}<tr><td>{{ f.name }} {% if not f.is_veg %}<span class="text-danger small">●</span>{% else %}<span class="text-success small">●</span>{% endif %}</td><td>{{ f.name_ne }}</td><td class="small">{{ f.serving }}</td>
+    <td>{{ f.calories }}</td><td>{{ f.protein }}</td><td>{{ f.carbs }}</td><td>{{ f.fat }}</td>
+    <td>{% if user|has_role:"manager,trainer" %}<a href="{% url 'workouts:food_edit' f.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}

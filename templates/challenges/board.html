@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Leaderboard & challenges</h1><p class="page-sub mb-0">Friendly competition keeps members coming back.</p></div>
+  {% if user|has_role:"manager,trainer" %}<a href="{% url 'challenges:add' %}" class="btn btn-gym"><i class="bi bi-trophy"></i> New challenge</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-5" data-aos="fade-right">{% include "challenges/_top.html" %}</div>
+  <div class="col-lg-7"><div class="row g-3">
+    {% for c, rows in challenges %}
+    <div class="col-md-6" data-aos="fade-up"><a href="{% url 'challenges:detail' c.pk %}" class="card card-hover p-3 h-100 d-block text-decoration-none text-body">
+      <div class="d-flex justify-content-between"><i class="bi {{ c.icon }} fs-3 text-accent"></i><span class="badge-status {% if c.status == 'live' %}st-active{% elif c.status == 'upcoming' %}st-pending{% else %}st-left{% endif %}">{{ c.status }}</span></div>
+      <h5 class="mt-2 mb-0">{{ c.title }}</h5><small class="text-muted">{{ c.get_metric_display }} · {{ c.start_date|bs }} → {{ c.end_date|bs }}</small>
+      <ol class="small mt-2 mb-0 ps-3">{% for r in rows %}<li>{{ r.member.full_name }} <span class="text-muted">{{ r.score }}</span></li>{% empty %}<li class="text-muted">No participants yet</li>{% endfor %}</ol>
+    </a></div>
+    {% empty %}<div class="col-12"><div class="card p-4 text-center text-muted"><div data-lottie="empty" style="height:110px"></div>No challenges yet. Try "Most check-ins this month" with a free shake as prize!</div></div>{% endfor %}
+  </div></div>
+</div>
+<h5 class="mt-4">Badges members can earn</h5>
+<div class="d-flex flex-wrap gap-2">{% for k, n, i, t, f in badges %}<span class="badge-earned" title="{{ t }}"><i class="bi {{ i }}"></i> {{ n }} <small class="text-muted">· {{ t }}</small></span>{% endfor %}</div>
+{% endblock %}

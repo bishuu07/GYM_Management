@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Message log{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4" data-aos="fade-down">Sent messages</h1>
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>When</th><th>Member</th><th>Channel</th><th>To</th><th>Message</th><th>Status</th></tr></thead>
+  <tbody>{% for l in page %}<tr><td class="text-nowrap small">{{ l.created_at|date:"Y-m-d H:i" }}</td><td>{{ l.member.full_name }}</td><td>{{ l.channel }}</td><td>{{ l.to }}</td><td class="small">{{ l.text|truncatechars:90 }}</td><td class="small">{{ l.status }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted text-center py-4">Nothing sent yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "partials/pagination.html" %}
+{% endblock %}

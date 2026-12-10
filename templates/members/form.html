@@ -1,0 +1,184 @@
+{% extends "base.html" %}{% load static widget_tweaks %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mb-3" data-aos="fade-down">
+  <a href="{% if member %}{% url 'members:detail' member.pk %}{% else %}{% url 'members:list' %}{% endif %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Back</a>
+  <h1 class="page-title">{{ title }}</h1>
+</div>
+
+<div class="card p-4" style="max-width:980px">
+  <div class="progress mb-4" style="height:6px;background:var(--surface-strong)"><div id="stepBar" class="progress-bar" style="width:25%;background:linear-gradient(90deg,var(--primary),var(--secondary));transition:width .5s"></div></div>
+  <ul class="nav nav-tabs mb-4" id="stepTabs">
+    <li class="nav-item"><button type="button" class="nav-link active" data-step="0"><i class="bi bi-person"></i> Personal</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-step="1"><i class="bi bi-geo-alt"></i> Address</button></li>
+    <li class="nav-item"><button type="button" class="nav-link" data-step="2"><i class="bi bi-heart-pulse"></i> Health</button></li>
+    {% if form.plan %}<li class="nav-item"><button type="button" class="nav-link" data-step="3"><i class="bi bi-credit-card"></i> Plan & payment</button></li>{% endif %}
+  </ul>
+
+  <form method="post" enctype="multipart/form-data" novalidate id="memberForm">{% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    {% if form.errors %}<div class="alert alert-danger py-2 small">Please fix the highlighted fields (check all steps).</div>{% endif %}
+
+    <div class="step-pane" data-pane="0">
+      <div class="row">
+        <div class="col-md-3 mb-3 text-center">
+          <div id="photoPreview" class="avatar avatar-lg mx-auto mb-2" style="overflow:hidden">
+            {% if member.photo %}<img src="{{ member.photo.url }}" style="width:100%;height:100%;object-fit:cover" alt="">{% else %}<i class="bi bi-camera"></i>{% endif %}
+          </div>
+          <div class="d-grid gap-1">
+            <button type="button" class="btn btn-sm btn-glow-cyan" id="camBtn"><i class="bi bi-webcam"></i> Webcam</button>
+            <label class="btn btn-sm btn-outline-light mb-0"><i class="bi bi-upload"></i> Upload{% render_field form.photo class="d-none" accept="image/*" %}</label>
+          </div>
+          {% for e in form.photo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-9"><div class="row">
+          {% with col="col-md-6" %}
+          {% include "partials/field.html" with field=form.full_name %}
+          {% include "partials/field.html" with field=form.phone %}
+          {% include "partials/field.html" with field=form.gender col="col-md-4" %}
+          {% include "partials/field.html" with field=form.dob col="col-md-4" %}
+          {% include "partials/field.html" with field=form.blood_group col="col-md-4" %}
+          {% include "partials/field.html" with field=form.email %}
+          {% include "partials/field.html" with field=form.id_number %}
+          {% include "partials/field.html" with field=form.branch %}
+          {% include "partials/field.html" with field=form.joined_date %}
+          {% endwith %}
+          <div class="col-12 small text-muted mb-2" id="bsDob"></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="step-pane d-none" data-pane="1"><div class="row">
+      {% include "partials/field.html" with field=form.province col="col-md-4" %}
+      {% include "partials/field.html" with field=form.district col="col-md-4" %}
+      {% include "partials/field.html" with field=form.municipality col="col-md-4" %}
+      {% include "partials/field.html" with field=form.ward col="col-md-3" %}
+      {% include "partials/field.html" with field=form.tole col="col-md-9" %}
+      {% include "partials/field.html" with field=form.emergency_name %}
+      {% include "partials/field.html" with field=form.emergency_phone %}
+    </div></div>
+
+    <div class="step-pane d-none" data-pane="2"><div class="row">
+      {% include "partials/field.html" with field=form.goal %}
+      {% include "partials/field.html" with field=form.trainer %}
+      {% include "partials/field.html" with field=form.biometric_id %}
+      {% include "partials/field.html" with field=form.medical_notes col="col-12" %}
+      {% include "partials/field.html" with field=form.notes col="col-12" %}
+      <div class="col-12">
+        <label class="form-label">Custom fields <small>(e.g. Occupation, Referred by)</small></label>
+        <div id="cfRows">
+          {% for k, v in member.custom_fields.items %}
+          <div class="row g-2 mb-2"><div class="col-5"><input name="cf_key" class="form-control" value="{{ k }}" list="cfKeys"></div><div class="col-7"><input name="cf_value" class="form-control" value="{{ v }}"></div></div>
+          {% endfor %}
+        </div>
+        <datalist id="cfKeys">{% for k in custom_keys %}<option value="{{ k }}">{% endfor %}</datalist>
+        <button type="button" class="btn btn-sm btn-outline-light" id="cfAdd"><i class="bi bi-plus"></i> Add field</button>
+      </div>
+    </div></div>
+
+    {% if form.plan %}
+    <div class="step-pane d-none" data-pane="3"><div class="row">
+      {% include "partials/field.html" with field=form.plan %}
+      {% include "partials/field.html" with field=form.start_date %}
+      {% include "partials/field.html" with field=form.discount col="col-md-4" %}
+      {% include "partials/field.html" with field=form.coupon_code col="col-md-4" %}
+      <div class="col-md-4"></div>
+      {% include "partials/field.html" with field=form.paid_amount %}
+      {% include "partials/field.html" with field=form.payment_method %}
+      <div class="col-12"><div class="glass p-3" id="quoteBox" style="display:none">
+        <div class="d-flex flex-wrap gap-4 small">
+          <div>Plan <b id="qPrice"></b></div><div>Admission <b id="qAdm"></b></div><div>Discount <b id="qDisc"></b></div><div>VAT <b id="qVat"></b></div>
+          <div>Valid <b id="qDates"></b></div><div id="qCoupon" class="text-accent"></div>
+        </div>
+        <div class="fs-3 display-font mt-1">Total: <span class="text-primary-gym" id="qTotal"></span>
+          <button type="button" class="btn btn-sm btn-outline-light ms-2" id="payFull">Paid in full</button></div>
+      </div></div>
+    </div></div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between mt-3">
+      <button type="button" class="btn btn-outline-light" id="prevBtn"><i class="bi bi-arrow-left"></i> Previous</button>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-glow-cyan" id="nextBtn">Next <i class="bi bi-arrow-right"></i></button>
+        <button class="btn btn-gym px-4"><i class="bi bi-check2-circle"></i> Save member</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="modal fade" id="camModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Take photo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body text-center"><video id="camVideo" autoplay playsinline style="width:100%;border-radius:12px;background:#000"></video><canvas id="camCanvas" hidden></canvas></div>
+  <div class="modal-footer"><button type="button" class="btn btn-gym" id="snapBtn"><i class="bi bi-camera"></i> Capture</button></div>
+</div></div></div>
+{% endblock %}
+{% block js %}
+<script src="{% static 'js/nepal-address.js' %}"></script>
+<script>
+(function () {
+  // ---- multi-step with animated progress ----
+  const panes = [...document.querySelectorAll(".step-pane")], tabs = [...document.querySelectorAll("#stepTabs .nav-link")];
+  let cur = 0;
+  // open first step that has an error
+  const errPane = panes.findIndex(p => p.querySelector(".is-invalid, .invalid-feedback"));
+  function show(i) {
+    cur = Math.max(0, Math.min(panes.length - 1, i));
+    panes.forEach((p, k) => { p.classList.toggle("d-none", k !== cur); if (k === cur) { p.classList.add("animate__animated", "animate__fadeIn"); } });
+    tabs.forEach((t, k) => t.classList.toggle("active", k === cur));
+    document.getElementById("stepBar").style.width = ((cur + 1) / panes.length * 100) + "%";
+    document.getElementById("prevBtn").style.visibility = cur ? "visible" : "hidden";
+    document.getElementById("nextBtn").style.display = cur === panes.length - 1 ? "none" : "";
+  }
+  tabs.forEach(t => t.addEventListener("click", () => show(+t.dataset.step)));
+  document.getElementById("nextBtn").onclick = () => show(cur + 1);
+  document.getElementById("prevBtn").onclick = () => show(cur - 1);
+  show(errPane > 0 ? errPane : 0);
+
+  initAddress("#id_province", "#id_district", "#id_municipality");
+
+  // ---- custom fields ----
+  document.getElementById("cfAdd").onclick = () => document.getElementById("cfRows").insertAdjacentHTML("beforeend",
+    '<div class="row g-2 mb-2"><div class="col-5"><input name="cf_key" class="form-control" placeholder="Field name" list="cfKeys"></div><div class="col-7"><input name="cf_value" class="form-control" placeholder="Value"></div></div>');
+
+  // ---- photo preview + webcam (getUserMedia) ----
+  const fileInput = document.getElementById("id_photo"), preview = document.getElementById("photoPreview");
+  function setPreview(src) { preview.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover" class="animate__animated animate__zoomIn">`; }
+  fileInput.addEventListener("change", () => { if (fileInput.files[0]) setPreview(URL.createObjectURL(fileInput.files[0])); });
+  let stream;
+  const modalEl = document.getElementById("camModal"), modal = new bootstrap.Modal(modalEl), video = document.getElementById("camVideo");
+  document.getElementById("camBtn").onclick = async () => {
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } }); video.srcObject = stream; modal.show(); }
+    catch (e) { Swal.fire({ icon: "error", text: "Camera not available: " + e.message }); }
+  };
+  modalEl.addEventListener("hidden.bs.modal", () => stream && stream.getTracks().forEach(t => t.stop()));
+  document.getElementById("snapBtn").onclick = () => {
+    const c = document.getElementById("camCanvas"); c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    c.toBlob(blob => {
+      const dt = new DataTransfer(); dt.items.add(new File([blob], "webcam.jpg", { type: "image/jpeg" }));
+      fileInput.files = dt.files; setPreview(URL.createObjectURL(blob)); modal.hide();
+    }, "image/jpeg", 0.85);
+  };
+
+  // ---- live price preview ----
+  const plan = document.getElementById("id_plan");
+  if (plan) {
+    const box = document.getElementById("quoteBox");
+    let total = 0;
+    async function quote() {
+      if (!plan.value) { box.style.display = "none"; return; }
+      const q = new URLSearchParams({ plan: plan.value, discount: document.getElementById("id_discount").value || 0, coupon: document.getElementById("id_coupon_code").value });
+      const d = await (await fetch("{% url 'plans:quote' %}?" + q)).json();
+      if (!d.ok) return;
+      box.style.display = ""; box.classList.add("animate__animated", "animate__fadeIn");
+      const f = v => "{{ gym.currency_symbol }} " + Number(v).toLocaleString("en-IN");
+      qPrice.textContent = f(d.price); qAdm.textContent = f(d.admission); qDisc.textContent = f(d.discount); qVat.textContent = f(d.vat);
+      qTotal.textContent = f(d.total); qDates.textContent = d.start + " → " + d.end; qCoupon.textContent = d.coupon; total = d.total;
+    }
+    ["change", "input"].forEach(ev => ["id_plan", "id_discount", "id_coupon_code"].forEach(id => document.getElementById(id).addEventListener(ev, quote)));
+    document.getElementById("payFull").onclick = () => { document.getElementById("id_paid_amount").value = total; };
+    quote();
+  }
+})();
+</script>
+{% endblock %}

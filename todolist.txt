@@ -1,0 +1,395 @@
+=====================================================================
+        GYM MANAGEMENT SYSTEM - NEPAL  (Full Stack To-Do List)
+        Stack : Python + Django | SQLite | HTML | CSS | Bootstrap 5 | JS
+        Goal  : One system that can be set up for ANY gym in Nepal
+                (small local gym, CrossFit box, yoga studio, multi-branch)
+=====================================================================
+
+Suggested project name : "GymSathi" / "FitNepal" (change to your choice)
+Tick each box [x] when done.   [~] = partly done (see note)
+
+STATUS (2026-12-11): ALL PHASES BUILT - see README.md and docs/.
+  Run: venv\Scripts\python manage.py runserver   (admin/admin123, member/member123)
+  Tests: venv\Scripts\python manage.py test reports  -> 41 passing
+  Still needs you: talk to gym owners, real eSewa/Khalti/WhatsApp keys, online hosting account.
+
+---------------------------------------------------------------------
+PHASE 0 - PLANNING & DESIGN (Day 1-3)
+---------------------------------------------------------------------
+[x] Write a 1-page feature list (members, plans, payments, attendance,
+    trainers, reports, website). Decide MVP vs later features.
+[ ] Talk to 2-3 local gym owners: how they collect fees, track   <-- needs you - question list in docs/gym-owner-interview.md
+    attendance, what annoys them (most use paper registers / Excel).
+[x] Draw the database ER diagram (dbdiagram.io or draw.io).   <-- docs/er-diagram.md + docs/schema.dbml (manage.py er_diagram)
+[~] Design the UI in Figma (or on paper): landing page, login,   <-- no Figma file; UI built directly - docs/screenshots are the design reference
+    dashboard, member list, member profile, payment page.
+[x] Choose the THEME (see Phase 3). Pick 2 brand colors + 1 accent.
+[x] Make a folder structure plan and a Git repo. Commit often.   <-- git repo in this folder
+
+---------------------------------------------------------------------
+PHASE 1 - PROJECT SETUP (Day 3-4)
+---------------------------------------------------------------------
+[x] Install Python 3.12+, create a virtual env:  python -m venv venv
+[x] pip install django pillow django-environ nepali-datetime
+    django-widget-tweaks reportlab (or xhtml2pdf) qrcode openpyxl
+[x] django-admin startproject gym_core .
+[x] Split settings: settings/base.py, dev.py, prod.py
+[x] Create .env (SECRET_KEY, DEBUG, SMS keys, eSewa/Khalti keys)
+    and add .env to .gitignore. Create .env.example.
+[x] Set TIME_ZONE = "Asia/Kathmandu", LANGUAGE_CODE = "en"
+    + enable i18n (English + Nepali).
+[x] Configure STATIC and MEDIA folders (logos, member photos).
+[x] Create apps:   <-- all apps incl. workouts, classes, inventory (+ challenges, api, tenants)
+      accounts     -> users, roles, login
+      gymsettings  -> gym profile / branding / feature switches
+      branches     -> multi-branch support
+      members      -> member records
+      plans        -> membership plans / packages
+      payments     -> fees, invoices, receipts, dues
+      attendance   -> check-in / check-out
+      trainers     -> staff, trainers, salary
+      workouts     -> workout & diet plans
+      classes      -> group classes / batches & booking
+      inventory    -> equipment + supplement/product sales
+      expenses     -> rent, electricity, salary, maintenance
+      notifications-> SMS / email / in-app alerts
+      reports      -> dashboard & analytics
+      website      -> public landing page of the gym
+[x] Create base.html with Bootstrap 5 (CDN or local), blocks for
+    title, css, content, js. Create partials: navbar, sidebar, footer.
+
+---------------------------------------------------------------------
+PHASE 2 - MAKE IT FIT EVERY GYM (VERSATILITY) - VERY IMPORTANT
+---------------------------------------------------------------------
+[x] GymSettings model (one row, editable from UI):
+      - gym name, logo, favicon, address, phone, email, PAN/VAT no.
+      - primary color, secondary color (CSS variables load from DB)
+      - currency symbol (default "Rs." / NPR)
+      - date mode: BS (Bikram Sambat) / AD / both
+      - default language: English / Nepali
+      - opening hours, holidays (Saturday off etc.)
+      - invoice prefix (e.g. GYM-2082-0001), VAT on/off (13%)
+      - grace period days after expiry
+      - freeze allowed? max freeze days
+      - admission / registration fee amount
+[x] FEATURE SWITCHES (on/off per gym): trainers, classes, diet plans,   <-- 16 switches incl. classes, diet, shop, lockers
+    inventory/shop, lockers, SMS, online payment, multi-branch,
+    biometric/QR attendance, public website. Hide menus when off.
+[x] Branch model -> every member, payment, staff belongs to a branch.
+    Admin can switch branch from navbar dropdown.
+[x] Flexible plans: any duration (days / months), any price, shift
+    (Morning / Day / Evening), gender-specific (Ladies batch),
+    category (Gym, Cardio, Yoga, Zumba, CrossFit, Martial Arts,
+    Swimming), personal-training add-on, couple/family/student plans.
+[x] Custom fields for members (gym can add "Blood group", "Goal" etc.)
+[x] Setup Wizard on first run: gym info -> logo/colors -> first
+    plan -> first admin user -> done (animated stepper).
+[x] Seed/demo data command:  python manage.py load_demo_data
+
+---------------------------------------------------------------------
+PHASE 3 - THEME & ANIMATION (make it ATTRACTIVE)
+---------------------------------------------------------------------
+Theme idea: "Dark Power" - dark background + neon energy
+  Background : #0d0d0f / #15161a (dark)   Cards: glassmorphism
+  Primary    : #ff3c00 (fire orange)  or  #c6ff00 (energy lime)
+  Accent     : #00e5ff (electric cyan)
+  Text       : #f5f5f5, muted #9aa0a6
+  Fonts      : "Bebas Neue" / "Oswald" for headings, "Poppins" body
+  Also provide a LIGHT mode toggle (save choice in localStorage).
+
+[x] Create static/css/theme.css with CSS variables (:root{--primary..})
+    so gym colors from GymSettings override them.
+[x] Override Bootstrap: buttons, cards, tables, forms, modals.
+[x] Glassmorphism cards (backdrop-filter: blur, semi-transparent bg).
+[x] Gradient + glow buttons with hover lift (transform/box-shadow).
+
+Animation libraries (all free, CDN):
+[x] AOS (Animate On Scroll) - fade/slide sections on scroll
+[x] Animate.css - entrance effects for alerts, modals, cards
+[x] GSAP + ScrollTrigger - hero text reveal, timeline animations
+[x] CountUp.js - animated numbers on dashboard (members, revenue)
+[x] Chart.js - animated charts (revenue, attendance, growth)
+[x] Lottie (lottie-web) - animated icons (success tick, dumbbell,   <-- own success/dumbbell/empty animations in static/lottie (manage.py build_lottie)
+    loading, empty state). Get files from lottiefiles.com
+[x] particles.js / tsParticles - background on login & landing hero   <-- own lightweight canvas particles (no library needed)
+[x] Typed.js - typing effect "Train Hard. Stay Strong. ..."
+[x] SweetAlert2 - animated confirm/success popups
+[x] Toastify / Bootstrap toasts - slide-in notifications
+
+Animations to build:
+[x] Page loader (spinning dumbbell / pulse logo) on page load
+[x] Smooth page transition (fade-in body on load)
+[x] Sidebar collapse with slide animation + icon rotate
+[x] Dashboard cards: stagger fade-up + number count-up
+[x] Hover: card tilt (vanilla-tilt.js), image zoom, button glow
+[x] Progress rings for membership days left (SVG stroke animation)
+[x] Skeleton loading placeholders for tables   <-- member list live search
+[x] Check-in success: big green animated tick + member photo
+[x] Expiring-soon rows pulse red softly
+[x] Respect "prefers-reduced-motion" (disable heavy animation)
+
+---------------------------------------------------------------------
+PHASE 4 - AUTHENTICATION & ROLES (Week 1)
+---------------------------------------------------------------------
+[x] Custom User model (AbstractUser) from day 1 (cannot change later!)
+[x] Roles: Super Admin (owner), Branch Manager, Receptionist,
+    Trainer, Accountant, Member
+[x] Login (username / phone / email), logout, forgot password
+[x] Role-based permissions (Django Groups + decorators/mixins)   <-- role decorators/mixins
+[x] Member portal login (members see own plan, payments, workout)
+[x] Animated login page (particles bg + glass card + shake on error)
+[x] Activity log: who added/edited/deleted what and when
+
+---------------------------------------------------------------------
+PHASE 5 - MEMBERS MODULE (Week 1-2)
+---------------------------------------------------------------------
+[x] Member model: member ID (auto, e.g. KTM-0001), full name, gender,
+    DOB (BS + AD), phone (+977 98XXXXXXXX validation), email,
+    address (Province, District, Municipality, Ward, Tole),
+    citizenship/ID no. (optional), photo, emergency contact,
+    blood group, medical notes, goal, joined date, branch, status
+    (Active / Expired / Frozen / Left)
+[x] Add member form (multi-step with animated progress bar)
+[x] Capture photo from webcam (JS getUserMedia)
+[x] Member list: search, filter (status, plan, shift, gender,
+    expiring in 7 days), pagination, export Excel/PDF
+[x] Member profile page: photo, plan card with days-left ring,
+    payment history, attendance calendar, body measurements, notes
+[x] Generate member ID card (PDF) with QR code
+[x] Body measurement tracking: weight, height, BMI (auto),
+    chest, waist, arms, body fat % -> progress chart
+[x] Progress photos (before/after)
+[x] Freeze / unfreeze membership (extends expiry)
+[x] Transfer member to another branch
+[x] Bulk import members from Excel (most gyms have Excel data)
+
+---------------------------------------------------------------------
+PHASE 6 - PLANS & SUBSCRIPTIONS (Week 2)
+---------------------------------------------------------------------
+[x] Plan model: name, category, duration, price, admission fee,
+    shift, gender, description, color/badge, is_active
+[x] Subscription model: member, plan, start date, end date,
+    discount, final price, status, auto-calc end date
+[x] Renew membership (1 click from profile)
+[x] Upgrade / downgrade plan with price adjustment
+[x] Offers & coupons: Dashain/Tihar offer, New Year (Baisakh 1),
+    referral discount, student discount
+[x] Animated pricing cards for plans (also shown on public website)
+
+---------------------------------------------------------------------
+PHASE 7 - PAYMENTS & BILLING (Week 2-3)
+---------------------------------------------------------------------
+[x] Payment model: member, subscription, amount, method, date,
+    received by, remarks, invoice number
+[x] Payment methods: Cash, eSewa, Khalti, Fonepay QR, Bank transfer,
+    IME Pay, Card
+[x] Partial payment + due/balance tracking
+[x] Invoice / receipt PDF with gym logo, PAN, VAT 13% (if enabled),   <-- English + correctly shaped Nepali amount in words
+    amount in words (English + Nepali), BS date
+[x] Print thermal receipt (80mm) option
+[~] eSewa ePay v2 integration (test mode first)   <-- built in test mode; not yet tried against the live eSewa sandbox
+[~] Khalti ePayment integration (test mode first)   <-- built; needs KHALTI_SECRET_KEY test key in .env to try
+[x] Show gym's Fonepay/eSewa QR image for scan-to-pay
+[x] Due list page + "send reminder" button
+[x] Daily cash closing report (receptionist hands over cash)
+[x] Refund handling
+
+---------------------------------------------------------------------
+PHASE 8 - ATTENDANCE (Week 3)
+---------------------------------------------------------------------
+[x] Attendance model: member, date, check-in, check-out, branch, method
+[x] Check-in methods:
+      - search by name/phone/ID at reception
+      - QR code scan (member shows QR on phone/ID card)
+        -> use html5-qrcode JS library with webcam
+      - (later) biometric/fingerprint device via ZKTeco API
+[x] Block check-in if membership expired -> show red animated alert
+[x] Show "X days remaining" + photo on check-in screen (fullscreen
+    kiosk mode for reception tablet)
+[x] Staff attendance too
+[x] Attendance calendar heatmap per member
+[x] Peak hours chart (which time is gym crowded)
+[x] Live "currently in gym" counter
+
+---------------------------------------------------------------------
+PHASE 9 - TRAINERS & STAFF (Week 3-4)
+---------------------------------------------------------------------
+[x] Staff/Trainer model: name, photo, phone, role, specialization,
+    certificates, salary, join date, shift, branch
+[x] Assign personal-training members to trainers
+[x] Trainer commission on PT packages
+[x] Monthly salary record + advance + payslip PDF
+[x] Trainer profile cards with flip animation (public website)
+
+---------------------------------------------------------------------
+PHASE 10 - WORKOUT & DIET PLANS (Week 4)
+---------------------------------------------------------------------
+[x] Exercise library: name, muscle group, equipment, image/GIF/video
+[x] Workout template builder: day-wise (Push/Pull/Legs etc.),
+    sets, reps, rest
+[x] Assign workout to member -> member sees it in portal
+[x] Diet plan builder with Nepali foods (dal bhat, roti, chana,
+    paneer, eggs, chicken, sattu...) + calories/protein
+[x] BMI / BMR / calorie calculator (animated result)
+
+---------------------------------------------------------------------
+PHASE 11 - CLASSES / BATCHES (Week 4-5) [optional by feature switch]
+---------------------------------------------------------------------
+[x] Class model: Yoga, Zumba, Aerobics, CrossFit, Kickboxing...
+    trainer, time, days, capacity
+[x] Members book a slot (capacity check, waitlist)
+[x] Weekly timetable view (animated grid)
+
+---------------------------------------------------------------------
+PHASE 12 - INVENTORY, SHOP & LOCKERS (Week 5) [optional]
+---------------------------------------------------------------------
+[x] Equipment list: name, quantity, purchase date, cost,
+    maintenance date, condition
+[x] Maintenance reminder
+[x] Product shop: supplements, water, shakes, t-shirts -> stock,
+    sell to member, add to bill
+[x] Low stock alert
+[x] Locker allocation + locker fee
+
+---------------------------------------------------------------------
+PHASE 13 - EXPENSES & ACCOUNTS (Week 5)
+---------------------------------------------------------------------
+[x] Expense model: category (rent, electricity, water, internet,
+    salary, equipment, marketing), amount, date, bill photo
+[x] Income vs Expense = Profit report (monthly, per BS month)
+[x] Fiscal year support (Shrawan 1 to Ashad end, Nepal FY)
+
+---------------------------------------------------------------------
+PHASE 14 - NOTIFICATIONS (Week 6)
+---------------------------------------------------------------------
+[x] SMS via Nepali SMS gateway (Sparrow SMS / Aakash SMS API)
+[x] Email via Django send_mail (Gmail SMTP for testing)
+[x] Auto messages:   <-- incl. festival greetings from the festival calendar
+      - welcome message on joining
+      - expiry reminder (7 days, 3 days, today)
+      - payment received confirmation
+      - birthday wish (BS birthday!)
+      - festival greetings (Dashain, Tihar, Holi, New Year)
+      - absent for 7+ days -> "We miss you" message
+[x] Editable message templates with {name}, {expiry}, {amount}
+[x] Scheduler: Django management command + Windows Task Scheduler
+    / cron (or django-crontab / APScheduler)
+[x] In-app notification bell with animated badge
+
+---------------------------------------------------------------------
+PHASE 15 - DASHBOARD & REPORTS (Week 6-7)
+---------------------------------------------------------------------
+[x] Admin dashboard (animated):
+      - total / active / expired / new this month (CountUp)
+      - today's collection, this month's revenue
+      - today's check-ins, currently in gym
+      - expiring in 7 days list
+      - dues list
+      - revenue line chart (12 months), plan-wise pie chart,
+        gender donut, attendance bar chart (Chart.js)
+      - birthdays today
+[x] Reports with date filters (BS & AD) + export PDF/Excel:   <-- BS picker on every date field + fiscal-year buttons
+      - collection report, due report, expiry report
+      - attendance report, new joins, left members
+      - trainer report, expense report, profit & loss
+[x] Member dashboard: days left ring, attendance streak,
+    weight progress chart, workout of the day
+
+---------------------------------------------------------------------
+PHASE 16 - PUBLIC GYM WEBSITE (Week 7)
+---------------------------------------------------------------------
+[x] Landing page (each gym gets its own using GymSettings):
+      - hero video/image + particles + Typed.js tagline
+      - about, facilities, animated stats counter
+      - plans/pricing cards, trainers, class timetable
+      - gallery (lightbox), testimonials carousel
+      - BMI calculator, contact form, Google Map embed
+      - "Join Now" online inquiry / registration form
+[x] Inquiry/lead management (follow-up status, convert to member)
+[x] SEO basics: meta tags, Open Graph, sitemap
+[x] Fully responsive (mobile first - most Nepali users on phones)
+
+---------------------------------------------------------------------
+PHASE 17 - NEPAL-SPECIFIC FEATURES (do throughout)
+---------------------------------------------------------------------
+[x] BS <-> AD date conversion everywhere (nepali-datetime package)
+[x] Nepali date picker in forms (nepali-datepicker JS)   <-- own BS calendar picker on every date input (offline)
+[~] Nepali language (Django i18n .po files) + Nepali numbers (१२३)   <-- menus/login translated + Nepali digits; most page text still English
+[x] NPR format: Rs. 1,50,000 (Indian/Nepali comma style)
+[x] Phone validation: 98XXXXXXXX / 97XXXXXXXX (10 digits)
+[~] Province -> District -> Municipality dropdowns (load JSON)   <-- Province->District dropdown (77 districts); municipality is text with suggestions
+[x] eSewa / Khalti / Fonepay payments
+[x] VAT 13% + PAN on bills (optional switch)
+[x] Fiscal year Shrawan-Ashad
+[x] Festival offers & greetings calendar   <-- Notifications > Festival calendar
+[x] Load-shedding friendly: works fully offline on local PC/LAN   <-- all CSS/JS/fonts in static/vendor (manage.py fetch_assets)
+    (SQLite + local static files, no CDN dependency option)
+
+---------------------------------------------------------------------
+PHASE 18 - SECURITY & QUALITY
+---------------------------------------------------------------------
+[x] CSRF on all forms (Django default), login_required everywhere
+[x] Validate & limit image upload size/type
+[x] Rate-limit login attempts (django-axes)   <-- built-in lockout instead of django-axes
+[x] Soft delete (don't really delete members/payments)
+[x] Automatic SQLite DB backup daily (copy db.sqlite3 with date)
+    + "Download backup" & "Restore" buttons for owner
+[x] Write tests (tests.py) for models, fees calc, expiry logic
+[x] Use Django messages + SweetAlert for all success/error feedback
+[x] Optimize queries (select_related, prefetch_related)   <-- select_related/prefetch on lists
+
+---------------------------------------------------------------------
+PHASE 19 - DEPLOYMENT
+---------------------------------------------------------------------
+[x] DEBUG=False, ALLOWED_HOSTS, collectstatic, WhiteNoise
+[x] Option A: run on gym's own PC (offline) - waitress server +   <-- start_gym.bat + create_shortcut.bat (desktop icon created)
+    start .bat file + desktop shortcut
+[~] Option B: online - PythonAnywhere (free) / Render / a Nepali   <-- render.yaml + docs/DEPLOY.md ready; actual deploy needs your hosting account
+    VPS; add domain + HTTPS
+[x] Write README: install steps, default admin, how to configure gym
+[x] Make a demo video + screenshots for selling to gyms   <-- docs/demo.mp4, docs/demo.gif, docs/screenshots/
+
+---------------------------------------------------------------------
+PHASE 20 - FUTURE / ADVANCED IDEAS
+---------------------------------------------------------------------
+[x] SaaS mode: one installation, many gyms (multi-tenant), monthly   <-- database per gym, subdomains, signup page, platform billing
+    subscription for gym owners
+[x] REST API (Django REST Framework) -> Android app later   <-- /api/v1/ with token auth
+[x] PWA (installable on phone, offline cache)
+[x] WhatsApp / Viber message integration   <-- click-to-chat buttons + WhatsApp Cloud API (needs Meta keys)
+[x] Biometric device (ZKTeco) sync   <-- pyzk sync, tested with a simulated device (no real device here)
+[x] AI workout suggestions based on goal & progress   <-- rule-based smart engine, works offline
+[x] Leaderboard & challenges (most check-ins this month) with badges
+
+---------------------------------------------------------------------
+SUGGESTED TIMELINE (MVP in ~6-8 weeks)
+---------------------------------------------------------------------
+Week 1 : Setup, theme, auth, gym settings
+Week 2 : Members + Plans + Subscriptions
+Week 3 : Payments + invoices + Attendance
+Week 4 : Dashboard + reports + notifications (MVP DONE)
+Week 5-6 : Trainers, workouts, classes, inventory, expenses
+Week 7 : Public website + Nepal features polish + animation polish
+Week 8 : Testing, backup, deployment, README, demo
+
+---------------------------------------------------------------------
+FOLDER STRUCTURE (suggested)
+---------------------------------------------------------------------
+gym_project/
+  gym_core/ (settings/, urls.py, wsgi.py)
+  accounts/  gymsettings/  branches/  members/  plans/  payments/
+  attendance/  trainers/  workouts/  classes/  inventory/
+  expenses/  notifications/  reports/  website/
+  templates/  (base.html, partials/, each app folder)
+  static/
+     css/ (theme.css, animations.css)
+     js/  (main.js, dashboard.js, checkin.js)
+     img/  lottie/  vendor/ (bootstrap, aos, gsap, chart.js...)
+  media/ (logos, member_photos, bills)
+  manage.py  requirements.txt  .env  .env.example  README.md
+
+=====================================================================
+TIP: Build the MVP first (members, plans, payments, attendance,
+dashboard). Then add modules one by one behind feature switches -
+that is what makes it fit EVERY gym. Good luck!
+=====================================================================

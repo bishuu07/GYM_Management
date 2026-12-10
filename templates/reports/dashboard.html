@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% load gym_tags humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+  <div><h1 class="page-title" id="hello">Namaste, {{ user.get_short_name|default:user.username }}</h1>
+    <p class="page-sub mb-0">{{ bs_month }} · here's how {{ gym.name }} is doing today</p></div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'attendance:kiosk' %}" class="btn btn-glow-cyan"><i class="bi bi-qr-code-scan"></i> Check-in</a>
+    <a href="{% url 'members:add' %}" class="btn btn-gym"><i class="bi bi-person-plus"></i> New member</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3 stagger">
+  {% with c=gym.currency_symbol|add:" " %}
+  <div class="col-6 col-xl-3"><div class="card stat-card" data-tilt style="--glow:var(--primary)">
+    <div class="stat-icon bg-grad-1"><i class="bi bi-people-fill"></i></div>
+    <div class="stat-value" data-count="{{ active }}">{{ active }}</div><div class="stat-label">Active members <span class="text-muted">/ {{ total }} total</span></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card" data-tilt style="--glow:#22c55e">
+    <div class="stat-icon bg-grad-3"><i class="bi bi-cash-stack"></i></div>
+    <div class="stat-value" data-count="{{ today_collection|floatformat:0|cut:',' }}" data-prefix="{{ c }}">{{ today_collection|money }}</div><div class="stat-label">Today's collection</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card" data-tilt style="--glow:var(--secondary)">
+    <div class="stat-icon bg-grad-2"><i class="bi bi-graph-up-arrow"></i></div>
+    <div class="stat-value" data-count="{{ month_revenue|floatformat:0|cut:',' }}" data-prefix="{{ c }}">{{ month_revenue|money }}</div><div class="stat-label">Revenue this month</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card" data-tilt style="--glow:#a855f7">
+    <div class="stat-icon bg-grad-4"><i class="bi bi-door-open"></i></div>
+    <div class="stat-value"><span data-live-count="{% url 'attendance:live' %}">{{ inside }}</span></div><div class="stat-label">In gym now · {{ today_checkins }} check-ins today</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card" style="--glow:#ef4444">
+    <div class="stat-icon bg-grad-5"><i class="bi bi-hourglass-bottom"></i></div>
+    <div class="stat-value" data-count="{{ expired }}">{{ expired }}</div><div class="stat-label">Expired</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card">
+    <div class="stat-icon bg-grad-2"><i class="bi bi-person-plus"></i></div>
+    <div class="stat-value" data-count="{{ new_month }}">{{ new_month }}</div><div class="stat-label">New this month</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card" style="--glow:#f59e0b">
+    <div class="stat-icon bg-grad-1"><i class="bi bi-exclamation-diamond"></i></div>
+    <div class="stat-value fs-2">{{ due_total|money }}</div><div class="stat-label"><a href="{% url 'payments:dues' %}">Total dues →</a></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-card">
+    <div class="stat-icon bg-grad-3"><i class="bi bi-snow"></i></div>
+    <div class="stat-value" data-count="{{ frozen }}">{{ frozen }}</div><div class="stat-label">Frozen</div></div></div>
+  {% endwith %}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8" data-aos="fade-up"><div class="card p-3 h-100 chart-card"><div class="d-flex justify-content-between"><h6>Revenue vs expenses (12 BS months)</h6>
+    {% if gym.feature_expenses %}<small class="text-muted">This month expenses: {{ month_expense|money }}</small>{% endif %}</div>
+    <canvas id="revChart" height="110"></canvas></div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100 chart-card"><h6>Active plans</h6><canvas id="planChart" height="220"></canvas></div></div>
+  <div class="col-lg-8" data-aos="fade-up"><div class="card p-3 h-100 chart-card"><h6>Check-ins (last 14 days)</h6><canvas id="attChart" height="110"></canvas></div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100 chart-card"><h6>Gender</h6><canvas id="genderChart" height="220"></canvas></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6 reveal"><div class="card h-100"><div class="card-header d-flex justify-content-between"><span><i class="bi bi-alarm text-warning"></i> Expiring in 7 days</span><a href="{% url 'reports:report' 'expiry' %}" class="small">All</a></div>
+    <ul class="list-group list-group-flush">{% for m in expiring %}{% with d=m.days_left %}
+      <a href="{% url 'members:detail' m.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between {% if d <= 3 %}row-expiring{% endif %}">
+        <span>{{ m.full_name }} <small class="text-muted">{{ m.phone }}</small></span><span class="{% if d <= 3 %}text-danger{% else %}text-warning{% endif %}">{% if d == 0 %}today{% else %}{{ d }} days{% endif %}</span></a>{% endwith %}
+    {% empty %}<li class="list-group-item text-muted small">Nothing expiring this week. 🎉</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6 reveal"><div class="card h-100"><div class="card-header"><i class="bi bi-receipt text-success"></i> Recent payments</div>
+    <ul class="list-group list-group-flush">{% for p in recent_payments %}
+      <a href="{% url 'payments:detail' p.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between"><span>{{ p.member.full_name }} <small class="text-muted">{{ p.get_method_display }}</small></span><span class="{% if p.kind == 'refund' %}text-danger{% else %}text-success{% endif %}">{{ p.amount|money }}</span></a>
+    {% empty %}<li class="list-group-item text-muted small">No payments yet.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6 reveal"><div class="card h-100"><div class="card-header"><i class="bi bi-hourglass-bottom text-danger"></i> Recently expired - call them!</div>
+    <ul class="list-group list-group-flush">{% for m in expired_recent %}
+      <a href="{% url 'members:detail' m.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between"><span>{{ m.full_name }}</span><span class="text-muted small">{{ m.phone }}</span></a>
+    {% empty %}<li class="list-group-item text-muted small">No expired members.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6 reveal"><div class="card h-100"><div class="card-header"><i class="bi bi-cake2 text-primary-gym"></i> Birthdays today (BS)</div>
+    <ul class="list-group list-group-flush">{% for m in birthdays %}
+      <a href="{% url 'members:detail' m.pk %}" class="list-group-item list-group-item-action">🎂 {{ m.full_name }} <small class="text-muted">{{ m.member_id }}</small></a>
+    {% empty %}<li class="list-group-item text-muted small">No birthdays today.</li>{% endfor %}</ul></div></div>
+</div>
+{{ charts_json|json_script:"chartsData" }}
+{% endblock %}
+{% block js %}
+<script src="{% asset 'gsap_js' %}"></script>
+<script src="{% asset 'scrolltrigger_js' %}"></script>
+<script>
+(function () {
+  const C = JSON.parse(JSON.parse(document.getElementById("chartsData").textContent));
+  const P = GYM.getVar("--primary"), S = GYM.getVar("--secondary"), A = GYM.getVar("--accent");
+  const charts = [];
+  function draw() {
+    charts.forEach(c => c.destroy()); charts.length = 0; GYM.chartDefaults();
+    const ctx = document.getElementById("revChart").getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 300); grad.addColorStop(0, P + "66"); grad.addColorStop(1, P + "00");
+    charts.push(new Chart(ctx, { type: "line", data: { labels: C.months, datasets: [
+      { label: "Revenue", data: C.revenue, borderColor: P, backgroundColor: grad, fill: true, tension: .4, pointRadius: 3 },
+      { label: "Expenses", data: C.expenses, borderColor: S, borderDash: [6, 4], tension: .4, pointRadius: 0 }] },
+      options: { interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true } } } }));
+    charts.push(new Chart(document.getElementById("planChart"), { type: "pie", data: { labels: C.plans.labels, datasets: [{ data: C.plans.data, backgroundColor: C.plans.colors.map((c, i) => c || [P, S, A, "#a855f7", "#f59e0b", "#22c55e"][i % 6]), borderWidth: 0 }] }, options: { plugins: { legend: { position: "bottom" } } } }));
+    charts.push(new Chart(document.getElementById("attChart"), { type: "bar", data: { labels: C.attendance.labels, datasets: [{ label: "Check-ins", data: C.attendance.data, backgroundColor: S + "aa", borderRadius: 8 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }));
+    charts.push(new Chart(document.getElementById("genderChart"), { type: "doughnut", data: { labels: C.gender.labels, datasets: [{ data: C.gender.data, backgroundColor: [S, P, A], borderWidth: 0 }] }, options: { cutout: "70%", plugins: { legend: { position: "bottom" } } } }));
+  }
+  draw();
+  document.addEventListener("themechange", draw);
+
+  // GSAP: hero text reveal + staggered cards + scroll reveals
+  if (window.gsap && !GYM.reduceMotion) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.from("#hello", { y: 30, opacity: 0, duration: .8, ease: "power3.out" });
+    gsap.utils.toArray(".reveal").forEach(el => gsap.from(el, { scrollTrigger: { trigger: el, start: "top 90%", once: true }, y: 40, opacity: 0, duration: .7, clearProps: "all" }));
+  }
+})();
+</script>
+{% endblock %}

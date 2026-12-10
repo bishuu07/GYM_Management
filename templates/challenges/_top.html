@@ -1,0 +1,9 @@
+<div class="card p-3 h-100"><h5 class="mb-3"><i class="bi bi-bar-chart-steps text-primary-gym"></i> Top check-ins · {{ month }}</h5>
+  {% for m in top %}
+  <div class="d-flex align-items-center gap-2 py-2 lb-row" style="--w:{% widthratio m.visits top.0.visits 100 %}%">
+    <span class="lb-rank {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% endif %}">{{ forloop.counter }}</span>
+    {% if m.photo %}<img src="{{ m.photo.url }}" class="avatar" alt="">{% else %}<span class="avatar">{{ m.full_name|first }}</span>{% endif %}
+    <span class="flex-grow-1">{{ m.full_name }}</span><b class="display-font fs-4">{{ m.visits }}</b>
+  </div>
+  {% empty %}<p class="text-muted small">No check-ins this month yet.</p>{% endfor %}
+</div>

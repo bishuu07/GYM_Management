@@ -1,0 +1,28 @@
+{% extends "members/portal_base.html" %}{% load gym_tags %}
+{% block title %}My training{% endblock %}
+{% block portal %}
+<h1 class="page-title mb-3" data-aos="fade-down">My training</h1>
+{% if member_workout %}
+<div class="d-flex justify-content-between align-items-end mb-2"><h4 class="mb-0">{{ member_workout.plan.name }}</h4>
+  <button onclick="print()" class="btn btn-sm btn-outline-light no-print"><i class="bi bi-printer"></i> Print</button></div>
+{% if member_workout.plan.description %}<p class="small text-muted">{{ member_workout.plan.description }}</p>{% endif %}
+<div class="row g-3 mb-4">{% for day in days %}
+  <div class="col-md-6 col-xl-4" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 70 %}">
+    <div class="card h-100 {% if wod and wod.pk == day.pk %}today-card{% endif %}">
+      <div class="card-header d-flex justify-content-between">{{ day.title }}{% if wod and wod.pk == day.pk %}<span class="badge" style="background:var(--primary)">TODAY</span>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for it in day.items.all %}
+        <li class="list-group-item small"><div class="d-flex justify-content-between"><span>{{ it.exercise.name }}</span><b>{{ it.sets }} × {{ it.reps }}</b></div>
+          <span class="text-muted">rest {{ it.rest_seconds }}s{% if it.exercise.video_url %} · <a href="{{ it.exercise.video_url }}" target="_blank" rel="noopener">how-to</a>{% endif %}</span></li>{% endfor %}</ul>
+    </div></div>{% endfor %}</div>
+{% else %}<div class="card p-4 text-center text-muted mb-4"><div data-lottie="empty" style="height:120px"></div>No workout plan yet - ask your trainer.</div>{% endif %}
+
+{% if member_diet %}
+<h4>{{ member_diet.diet.name }}</h4>
+<p class="small text-muted">{% if member_diet.diet.target_calories %}Target {{ member_diet.diet.target_calories }} kcal{% endif %}{% if member_diet.diet.target_protein %} · {{ member_diet.diet.target_protein }} g protein{% endif %}</p>
+<div class="row g-3">{% for meal in meals %}
+  <div class="col-md-6 col-xl-4" data-aos="fade-up"><div class="card h-100"><div class="card-header d-flex justify-content-between">{{ meal.label }}<small class="text-muted">{{ meal.kcal }} kcal</small></div>
+    <ul class="list-group list-group-flush">{% for r in meal.rows %}<li class="list-group-item small d-flex justify-content-between"><span>{{ r.food.name }} <span class="text-muted">{{ r.food.name_ne }}</span></span><span>{{ r.quantity|floatformat:"-1" }} × {{ r.food.serving }}</span></li>{% endfor %}</ul>
+  </div></div>{% endfor %}</div>
+{% if member_diet.diet.notes %}<div class="card p-3 mt-3 small">{{ member_diet.diet.notes|linebreaksbr }}</div>{% endif %}
+{% endif %}
+{% endblock %}

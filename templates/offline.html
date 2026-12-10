@@ -1,0 +1,10 @@
+{% extends "base_plain.html" %}
+{% block title %}Offline{% endblock %}
+{% block body %}
+<div class="auth-wrap"><div class="glass auth-card text-center">
+  <i class="bi bi-wifi-off display-2 text-warning"></i>
+  <h1>You're offline</h1>
+  <p class="text-muted">Can't reach the gym server right now (internet or Wi-Fi down / load-shedding?). Your data is safe - try again in a moment.</p>
+  <button class="btn btn-gym" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> Try again</button>
+</div></div>
+{% endblock %}

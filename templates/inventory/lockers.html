@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Lockers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Lockers</h1><p class="page-sub mb-0">{{ free }} free of {{ lockers|length }}</p></div>
+  {% if user|has_role:"manager" %}<div class="d-flex gap-2">
+    <button class="btn btn-outline-light" data-bs-toggle="collapse" data-bs-target="#bulk"><i class="bi bi-grid-3x3"></i> Create many</button>
+    <a href="{% url 'inventory:locker_add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Locker</a></div>{% endif %}
+</div>
+<form method="post" action="{% url 'inventory:locker_bulk' %}" class="collapse card p-3 mb-3" id="bulk">{% csrf_token %}<div class="row g-2 align-items-end">
+  <div class="col-3"><label class="form-label">How many</label><input name="count" type="number" value="20" class="form-control"></div>
+  <div class="col-3"><label class="form-label">Prefix</label><input name="prefix" class="form-control" placeholder="G-"></div>
+  <div class="col-3"><label class="form-label">Section</label><input name="section" class="form-control" placeholder="Gents"></div>
+  <div class="col-2"><label class="form-label">Fee / month</label><input name="fee" type="number" value="300" class="form-control"></div>
+  <div class="col-1"><button class="btn btn-gym w-100"><i class="bi bi-check"></i></button></div></div></form>
+{% if expiring %}<div class="card p-3 mb-3 d-block"><b class="text-warning"><i class="bi bi-alarm"></i> Ending this week:</b>
+  {% for a in expiring %}<span class="ms-2 small">#{{ a.locker.number }} {{ a.member.full_name }} ({{ a.end_date|bs }})</span>{% endfor %}</div>{% endif %}
+<div class="row g-2">{% for l in lockers %}{% with a=l.current %}
+  <div class="col-6 col-sm-4 col-md-3 col-xl-2" data-aos="zoom-in" data-aos-delay="{% widthratio forloop.counter0 1 15 %}">
+    <div class="card p-3 text-center h-100 locker {% if a %}taken{% endif %}">
+      <i class="bi {% if a %}bi-lock-fill text-primary-gym{% else %}bi-unlock text-success{% endif %} fs-3"></i>
+      <b>#{{ l.number }}</b><small class="text-muted">{{ l.section }}</small>
+      {% if a %}<small class="mt-1"><a href="{% url 'members:detail' a.member_id %}">{{ a.member.full_name|truncatechars:16 }}</a><br><span class="text-muted">till {{ a.end_date|bs }}</span></small>
+        <form method="post" action="{% url 'inventory:locker_release' a.pk %}" class="mt-1" data-confirm="Free locker #{{ l.number }}?">{% csrf_token %}<button class="btn btn-sm btn-outline-light py-0">Release</button></form>
+      {% else %}<button class="btn btn-sm btn-gym mt-2 py-0" data-bs-toggle="modal" data-bs-target="#aModal" data-id="{{ l.pk }}" data-no="{{ l.number }}" data-fee="{{ l.monthly_fee|stringformat:'s' }}">Assign</button>{% endif %}
+    </div></div>{% endwith %}
+{% empty %}<div class="col-12"><div class="card p-4 text-center text-muted"><div data-lottie="empty" style="height:110px"></div>No lockers yet - use "Create many".</div></div>{% endfor %}</div>
+
+<div class="modal fade" id="aModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content" id="aForm">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Assign locker #<span id="aNo"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="form-label">Member</label><select name="member" class="form-select mb-2">{% for m in members %}<option value="{{ m.pk }}">{{ m.full_name }} ({{ m.member_id }})</option>{% endfor %}</select>
+    <div class="row g-2"><div class="col-4"><label class="form-label">Months</label><input name="months" id="aMonths" type="number" value="1" min="1" class="form-control"></div>
+      <div class="col-4"><label class="form-label">Key deposit</label><input name="deposit" type="number" value="0" class="form-control"></div>
+      <div class="col-4"><label class="form-label">Method</label><select name="method" class="form-select"><option value="cash">Cash</option><option value="esewa">eSewa</option><option value="khalti">Khalti</option><option value="fonepay">Fonepay</option></select></div></div>
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="paid" value="1" id="aPaid" checked><label class="form-check-label" for="aPaid">Fee paid now (else added to bill)</label></div>
+    <div class="display-font fs-3 text-primary-gym mt-2" id="aFee"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-gym">Assign</button></div>
+</form></div></div>
+{% endblock %}
+{% block js %}<script>
+let fee = 0;
+const upd = () => document.getElementById("aFee").textContent = "Fee: {{ gym.currency_symbol }} " + (fee * (+aMonths.value || 1)).toLocaleString("en-IN");
+document.getElementById("aModal").addEventListener("show.bs.modal", e => {
+  const b = e.relatedTarget; fee = parseFloat(b.dataset.fee); aNo.textContent = b.dataset.no;
+  document.getElementById("aForm").action = "/inventory/lockers/" + b.dataset.id + "/assign/"; upd();
+});
+aMonths.addEventListener("input", upd);
+</script>{% endblock %}

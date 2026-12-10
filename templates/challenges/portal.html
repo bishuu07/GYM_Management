@@ -1,0 +1,28 @@
+{% extends "members/portal_base.html" %}{% load gym_tags %}
+{% block title %}Challenges{% endblock %}
+{% block portal %}
+<h1 class="page-title mb-3" data-aos="fade-down">Challenges & badges</h1>
+<div class="row g-3">
+  <div class="col-lg-7">
+    {% for it in items %}
+    <div class="card p-3 mb-3" data-aos="fade-up">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div><h5 class="mb-0"><i class="bi {{ it.c.icon }} text-accent"></i> {{ it.c.title }}</h5>
+          <small class="text-muted">{{ it.c.get_metric_display }} · {{ it.c.start_date|bs }} → {{ it.c.end_date|bs }}{% if it.c.prize %} · 🎁 {{ it.c.prize }}{% endif %}</small></div>
+        {% if it.joined %}{% if it.mine %}<div class="text-end"><div class="display-font fs-2 text-primary-gym">#{{ it.mine.rank }}</div><small class="text-muted">score {{ it.mine.score }}</small></div>{% endif %}
+        {% elif it.c.status != 'finished' %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ it.c.pk }}"><button class="btn btn-gym">Join</button></form>{% endif %}
+      </div>
+      {% if it.c.target and it.mine %}<div class="progress mt-2" style="height:8px;background:var(--surface-strong)"><div class="progress-bar" style="width:{{ it.mine.score|percent:it.c.target }}%;background:var(--accent)"></div></div>{% endif %}
+      <ol class="small mt-2 mb-0 ps-3">{% for r in it.top %}<li class="{% if r.member.pk == m.pk %}text-primary-gym fw-semibold{% endif %}">{{ r.member.full_name }} <span class="text-muted">{{ r.score }}</span></li>{% endfor %}</ol>
+    </div>
+    {% empty %}<div class="card p-4 text-center text-muted"><div data-lottie="empty" style="height:110px"></div>No challenges right now.</div>{% endfor %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3" data-aos="fade-left"><h5><i class="bi bi-award text-accent"></i> My badges ({{ earned|length }})</h5>
+      <div class="d-flex flex-wrap gap-2">{% for b in earned %}<span class="badge-earned animate__animated animate__bounceIn" style="animation-delay:{{ forloop.counter0 }}00ms" title="{{ b.text }}"><i class="bi {{ b.icon }}"></i> {{ b.name }}</span>{% empty %}<small class="text-muted">Check in to earn your first badge!</small>{% endfor %}</div>
+      {% if locked %}<hr><small class="text-muted">Still to unlock:</small><div class="d-flex flex-wrap gap-2 mt-1">{% for k, n, i, t, f in locked %}<span class="badge-locked" title="{{ t }}"><i class="bi {{ i }}"></i> {{ n }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    {% include "challenges/_top.html" %}
+  </div>
+</div>
+{% endblock %}

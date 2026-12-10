@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Plans & offers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Plans & offers</h1><p class="page-sub mb-0">Any duration, price, shift or category - shown on the public website too.</p></div>
+  {% if user|has_role:"manager" %}<div class="d-flex gap-2"><a href="{% url 'plans:coupon_add' %}" class="btn btn-outline-light"><i class="bi bi-ticket-perforated"></i> New offer</a>
+    <a href="{% url 'plans:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> New plan</a></div>{% endif %}
+</div>
+<div class="row g-4">
+  {% for p in plans %}
+  <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="zoom-in-up" data-aos-delay="{% widthratio forloop.counter0 1 70 %}">
+    <div class="card price-card card-hover {% if p.is_featured %}featured{% endif %}" data-tilt style="{% if not p.is_active %}opacity:.5{% endif %}">
+      {% if p.is_featured %}<div class="ribbon">POPULAR</div>{% endif %}
+      <span class="badge mb-2" style="background:{{ p.color }}">{{ p.category }}</span>
+      <h4 class="mb-0">{{ p.name }}</h4>
+      <div class="text-muted small mb-3">{{ p.duration_label }}{% if p.shift != 'any' %} · {{ p.get_shift_display }}{% endif %}{% if p.gender != 'all' %} · {{ p.get_gender_display }}{% endif %}{% if p.plan_type != 'single' %} · {{ p.get_plan_type_display }}{% endif %}</div>
+      <div class="price" style="color:{{ p.color }}">{{ p.price|money }}</div>
+      <div class="small text-muted mb-3">+ admission {{ p.get_admission_fee|money }} (first time)</div>
+      <ul>{% for f in p.features %}<li><i class="bi bi-check2-circle"></i>{{ f }}</li>{% endfor %}{% if p.includes_pt %}<li><i class="bi bi-check2-circle"></i>Personal trainer</li>{% endif %}</ul>
+      <div class="small text-muted">{{ p.subscriptions.count }} subscriptions{% if not p.is_active %} · inactive{% endif %}</div>
+      {% if user|has_role:"manager" %}<a href="{% url 'plans:edit' p.pk %}" class="stretched-link"></a>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="text-muted">No plans yet.</p>{% endfor %}
+</div>
+
+<h3 class="mt-5 mb-3" data-aos="fade-right"><i class="bi bi-ticket-perforated text-primary-gym"></i> Offers & coupons</h3>
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table">
+  <thead><tr><th>Code</th><th>Offer</th><th>Discount</th><th>Valid</th><th>Used</th><th></th></tr></thead>
+  <tbody>{% for c in coupons %}
+    <tr><td><code class="fs-6">{{ c.code }}</code></td><td>{{ c.name }}</td>
+      <td>{% if c.discount_type == 'percent' %}{{ c.value|floatformat:0 }}%{% else %}{{ c.value|money }}{% endif %}</td>
+      <td>{{ c.valid_from|bs }} → {{ c.valid_to|bs }}</td><td>{{ c.used_count }}{% if c.max_uses %}/{{ c.max_uses }}{% endif %}</td>
+      <td>{% if c.is_valid %}<span class="badge-status st-active">Live</span>{% else %}<span class="badge-status st-left">Off</span>{% endif %}
+        {% if user|has_role:"manager" %}<a href="{% url 'plans:coupon_edit' c.pk %}" class="ms-2"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted text-center py-3">No offers. Create a Dashain/Tihar, New Year (Baisakh 1), referral or student offer.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Backup{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1" data-aos="fade-down">Backup & restore</h1>
+<p class="page-sub">A dated copy is also made every day by <code>manage.py run_daily</code> (keeps the last 30).</p>
+<div class="row g-3">
+  <div class="col-md-6" data-aos="fade-up">
+    <div class="card p-4 h-100">
+      <h5><i class="bi bi-cloud-arrow-down text-accent"></i> Download backup</h5>
+      <p class="text-muted small">Save it on a pen drive or Google Drive. Do this at least weekly.</p>
+      <a href="{% url 'gymsettings:backup_download' %}" class="btn btn-gym">Download now</a>
+    </div>
+  </div>
+  <div class="col-md-6" data-aos="fade-up" data-aos-delay="100">
+    <div class="card p-4 h-100">
+      <h5><i class="bi bi-cloud-arrow-up text-primary-gym"></i> Restore backup</h5>
+      <p class="text-muted small">Replaces ALL current data. A safety copy of the current data is taken first.</p>
+      <form method="post" action="{% url 'gymsettings:backup_restore' %}" enctype="multipart/form-data" data-confirm="Replace all current data with this backup?">{% csrf_token %}
+        <input type="file" name="file" accept=".sqlite3,.db" class="form-control mb-2" required>
+        <button class="btn btn-outline-light">Restore</button>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="card mt-3" data-aos="fade-up"><div class="card-header">Recent automatic backups (on this PC)</div>
+  <ul class="list-group list-group-flush">{% for b in backups %}<li class="list-group-item small">{{ b.name }}</li>{% empty %}<li class="list-group-item text-muted small">None yet.</li>{% endfor %}</ul>
+</div>
+{% endblock %}

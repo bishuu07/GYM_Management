@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Equipment{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Equipment</h1><p class="page-sub mb-0">{{ items|length }} items · value {{ total_value|money }}</p></div>
+  {% if user|has_role:"manager" %}<a href="{% url 'inventory:equipment_add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add equipment</a>{% endif %}
+</div>
+{% if due %}<div class="card p-3 mb-3 d-block border-warning animate__animated animate__headShake" style="border-color:#f59e0b!important">
+  <b class="text-warning"><i class="bi bi-tools"></i> Maintenance due (within 7 days):</b>
+  {% for e in due %}<span class="badge text-bg-warning ms-1">{{ e.name }} - {{ e.next_maintenance|bs }}</span>{% endfor %}</div>{% endif %}
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Equipment</th><th>Qty</th><th>Bought</th><th>Cost</th><th>Condition</th><th>Next service</th><th></th></tr></thead>
+  <tbody>{% for e in items %}<tr class="{% if e.maintenance_due %}row-expiring{% endif %}">
+    <td><b>{{ e.name }}</b><div class="small text-muted">{{ e.category }}{% if e.brand %} · {{ e.brand }}{% endif %}</div></td>
+    <td>{{ e.quantity }}</td><td class="small">{{ e.purchase_date|bs|default:"-" }}</td><td>{{ e.cost|money }}</td>
+    <td><span class="badge-status {% if e.condition == 'good' %}st-active{% elif e.condition == 'fair' %}st-frozen{% elif e.condition == 'repair' %}st-pending{% else %}st-expired{% endif %}">{{ e.get_condition_display }}</span></td>
+    <td class="small">{% if e.next_maintenance %}{{ e.next_maintenance|bs }}{% else %}-{% endif %}</td>
+    <td class="text-end text-nowrap">
+      <button class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#mModal" data-id="{{ e.pk }}" data-name="{{ e.name }}" title="Log maintenance"><i class="bi bi-wrench"></i></button>
+      {% if user|has_role:"manager" %}<a href="{% url 'inventory:equipment_edit' e.pk %}" class="btn btn-sm btn-outline-light"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted py-4"><div data-lottie="empty" style="height:110px"></div>No equipment recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="modal fade" id="mModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content" id="mForm">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Log maintenance: <span id="mName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="form-label">Work done</label><input name="work_done" class="form-control mb-2" value="Routine service">
+    <div class="row g-2"><div class="col-6"><label class="form-label">Cost</label><input name="cost" type="number" class="form-control" value="0"></div>
+      <div class="col-6"><label class="form-label">Done by</label><input name="done_by" class="form-control"></div></div>
+    <label class="form-label mt-2">Condition now</label><select name="condition" class="form-select"><option value="good">Good</option><option value="fair">Fair</option><option value="repair">Needs repair</option><option value="broken">Out of order</option></select>
+    <small class="text-muted">Cost is added to expenses automatically.</small>
+  </div>
+  <div class="modal-footer"><button class="btn btn-gym">Save</button></div>
+</form></div></div>
+{% endblock %}
+{% block js %}<script>
+document.getElementById("mModal").addEventListener("show.bs.modal", e => {
+  const b = e.relatedTarget; document.getElementById("mName").textContent = b.dataset.name;
+  document.getElementById("mForm").action = "/inventory/equipment/" + b.dataset.id + "/maintenance/";
+});
+</script>{% endblock %}

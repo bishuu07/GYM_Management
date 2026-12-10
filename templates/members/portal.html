@@ -1,0 +1,95 @@
+{% extends "members/portal_base.html" %}{% load static gym_tags %}
+{% block title %}My membership{% endblock %}
+{% block portal %}
+  <h1 class="page-title" data-aos="fade-down">Namaste, {{ m.full_name }}! 💪</h1>
+  <p class="page-sub">{{ m.member_id }} · {% include "partials/status.html" %}</p>
+  {% with sub=m.current_subscription d=m.days_left %}
+  <div class="row g-3">
+    <div class="col-md-4" data-aos="fade-up"><div class="card p-4 text-center h-100">
+      <div class="ring mx-auto" data-ring="{% if d > 0 %}{{ d }}{% else %}0{% endif %}" data-total="{{ m.total_days|default:1 }}" data-size="170" data-label="{% if d is None or d < 0 %}0{% else %}{{ d }}{% endif %}"></div>
+      <h5 class="mt-3 mb-0">{{ sub.plan.name|default:"No active plan" }}</h5>
+      {% if sub %}<small class="text-muted">Expires {{ sub.end_date|gdate }}</small>{% endif %}
+    </div></div>
+    <div class="col-md-8"><div class="row g-3">
+      <div class="col-6" data-aos="fade-up" data-aos-delay="100"><div class="card stat-card"><div class="stat-icon bg-grad-1"><i class="bi bi-fire"></i></div>
+        <div class="stat-value" data-count="{{ streak }}">{{ streak }}</div><div class="stat-label">Day streak</div></div></div>
+      <div class="col-6" data-aos="fade-up" data-aos-delay="150"><div class="card stat-card"><div class="stat-icon bg-grad-2"><i class="bi bi-calendar-check"></i></div>
+        <div class="stat-value" data-count="{{ visits_month }}">{{ visits_month }}</div><div class="stat-label">Visits this month</div></div></div>
+      <div class="col-6" data-aos="fade-up" data-aos-delay="200"><div class="card stat-card"><div class="stat-icon bg-grad-3"><i class="bi bi-speedometer"></i></div>
+        <div class="stat-value">{{ latest.weight|default:"-" }}</div><div class="stat-label">Weight (kg){% if latest.bmi %} · BMI {{ latest.bmi }}{% endif %}</div></div></div>
+      <div class="col-6" data-aos="fade-up" data-aos-delay="250"><div class="card stat-card"><div class="stat-icon bg-grad-5"><i class="bi bi-wallet2"></i></div>
+        <div class="stat-value fs-3">{{ m.total_due|money }}</div><div class="stat-label">Due</div></div></div>
+    </div></div>
+  </div>
+
+  {% if wod or badges %}
+  <div class="row g-3 mt-1">
+    {% if wod %}<div class="col-lg-7" data-aos="fade-up"><div class="card p-3 h-100">
+      <div class="d-flex justify-content-between"><h6 class="mb-2"><i class="bi bi-lightning-charge text-primary-gym"></i> Workout of the day</h6><a href="{% url 'members:portal_training' %}" class="small">Full plan</a></div>
+      <b>{{ wod.title }}</b>
+      <ul class="list-unstyled small mb-0 mt-2">{% for it in wod.items.all %}<li class="py-1 border-bottom" style="border-color:var(--border)!important">{{ it.exercise.name }} <span class="text-muted float-end">{{ it.sets }} × {{ it.reps }}</span></li>{% endfor %}</ul>
+    </div></div>{% endif %}
+    {% if badges %}<div class="col-lg-5" data-aos="fade-up"><div class="card p-3 h-100"><h6><i class="bi bi-award text-accent"></i> My badges</h6>
+      <div class="d-flex flex-wrap gap-2">{% for b in badges %}<span class="badge-earned" title="{{ b.text }}" data-tilt><i class="bi {{ b.icon }}"></i> {{ b.name }}</span>{% endfor %}</div>
+    </div></div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if gym.feature_online_payment %}{% for s in subs %}{% if s.due > 0 %}
+  <div class="card p-3 mt-3 d-flex flex-row flex-wrap align-items-center gap-3 animate__animated animate__pulse" data-aos="zoom-in">
+    <div class="flex-grow-1">Pay <b>{{ s.due|money }}</b> for {{ s.plan.name }} online</div>
+    <a href="{% url 'payments:pay_online' s.pk 'esewa' %}" class="btn" style="background:#60bb46;color:#fff">eSewa</a>
+    <a href="{% url 'payments:pay_online' s.pk 'khalti' %}" class="btn" style="background:#5c2d91;color:#fff">Khalti</a>
+    {% if gym.payment_qr %}<button class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#qrModal"><i class="bi bi-qr-code"></i> Scan QR</button>{% endif %}
+  </div>
+  {% endif %}{% endfor %}{% endif %}
+
+  <div class="row g-3 mt-1">
+    <div class="col-lg-4" data-aos="fade-up"><div class="card p-3 text-center h-100">
+      <h6>Your check-in QR</h6>
+      <img src="{% url 'members:qr' m.pk %}" onerror="this.style.display='none'" alt="" style="width:170px;background:#fff;padding:8px;border-radius:12px" class="mx-auto">
+      <small class="text-muted mt-2">Show this at reception</small>
+    </div></div>
+    <div class="col-lg-8" data-aos="fade-up"><div class="card p-3 h-100">
+      <h6>Weight progress</h6><canvas id="wChart" height="140"></canvas>
+      <p class="text-muted small mb-0" id="noW">No measurements yet - ask your trainer to record them.</p>
+    </div></div>
+    <div class="col-lg-6" data-aos="fade-up"><div class="card p-3 h-100">
+      <h6>Attendance (last 6 months)</h6><div class="heatmap" id="heatmap"></div>
+    </div></div>
+    <div class="col-lg-6" data-aos="fade-up"><div class="card p-3 h-100">
+      <h6>BMI & calorie calculator</h6>
+      <div class="row g-2">
+        <div class="col-4"><input id="cW" type="number" class="form-control" placeholder="kg" value="{{ latest.weight|default:'' }}"></div>
+        <div class="col-4"><input id="cH" type="number" class="form-control" placeholder="cm" value="{{ latest.height|default:'' }}"></div>
+        <div class="col-4"><input id="cA" type="number" class="form-control" placeholder="age" value="{{ m.age|default:'' }}"></div>
+      </div>
+      <div id="cOut" class="mt-2"></div>
+    </div></div>
+    <div class="col-12" data-aos="fade-up"><div class="card"><div class="card-header">Payments</div><div class="table-responsive"><table class="table table-sm">
+      <tbody>{% for p in payments %}<tr><td>{{ p.invoice_no }}</td><td>{{ p.date|gdate }}</td><td>{{ p.get_method_display }}</td><td class="text-end">{{ p.amount|money }}</td>
+        <td class="text-end"><a href="{% url 'payments:invoice' p.pk %}" target="_blank" class="btn btn-sm btn-outline-light"><i class="bi bi-download"></i></a></td></tr>
+      {% empty %}<tr><td class="text-muted">No payments yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  </div>
+  {% endwith %}
+{% if gym.payment_qr %}<div class="modal fade" id="qrModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content p-3 text-center">
+  <img src="{{ gym.payment_qr.url }}" alt="Payment QR" class="img-fluid rounded"><p class="small text-muted mt-2 mb-0">After paying, show the confirmation at reception.</p></div></div></div>{% endif %}
+{{ chart_json|json_script:"chartData" }}{{ attendance_json|json_script:"attData" }}
+{% endblock %}
+{% block js %}
+<script src="{% asset 'chart_js' %}"></script>
+<script src="{% static 'js/heatmap.js' %}"></script>
+<script>
+GYM.chartDefaults();
+const cd = JSON.parse(JSON.parse(document.getElementById("chartData").textContent));
+if (cd.labels.length) { document.getElementById("noW").remove();
+  new Chart(document.getElementById("wChart"), { type: "line", data: { labels: cd.labels, datasets: [{ data: cd.weight, tension: .35, fill: true, borderColor: GYM.getVar("--accent"), backgroundColor: "rgba(198,255,0,.08)" }] }, options: { plugins: { legend: { display: false } } } });
+} else document.getElementById("wChart").remove();
+renderHeatmap(document.getElementById("heatmap"), JSON.parse(JSON.parse(document.getElementById("attData").textContent)), 182);
+function calc() {
+  const w = +cW.value, h = +cH.value, a = +cA.value, r = GYM.bmi(w, h), bmr = GYM.bmr(w, h, a, "{{ m.gender }}");
+  cOut.innerHTML = r ? `<span class="display-font fs-2" style="color:${r.color}">${r.bmi}</span> ${r.label}` + (bmr ? `<br><small class="text-muted">BMR ${bmr} kcal · maintain ≈ ${Math.round(bmr * 1.55)} kcal/day (moderately active)</small>` : "") : "";
+}
+[cW, cH, cA].forEach(e => e.addEventListener("input", calc)); calc();
+</script>
+{% endblock %}

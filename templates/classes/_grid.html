@@ -1,0 +1,27 @@
+{% load gym_tags %}
+<div class="card p-2" data-aos="fade-up"><div class="table-responsive">
+<table class="table timetable mb-0" style="min-width:820px">
+  <thead><tr><th style="width:70px"></th>{% for d in days %}<th class="text-center {% if d == today %}text-primary-gym{% endif %}">{{ d|date:"D" }}<br><small class="fw-normal">{{ d|bs|slice:"5:" }}</small></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr><td class="small text-muted fw-semibold">{{ row.time|time:"H:i" }}</td>
+    {% for cell in row.cells %}<td class="p-1">
+      {% for it in cell %}
+        {% if staff %}<a href="{% url 'classes:roster' it.c.pk it.date|date:'Y-m-d' %}" class="tt-slot d-block text-decoration-none" style="--c:{{ it.c.color }}">
+        {% else %}<div class="tt-slot" style="--c:{{ it.c.color }}">{% endif %}
+          <b>{{ it.c.name }}</b>
+          <small class="d-block text-muted">{{ it.c.start_time|time:"H:i" }}-{{ it.c.end_time|time:"H:i" }}{% if it.c.trainer %} · {{ it.c.trainer.name|truncatewords:1 }}{% endif %}</small>
+          <small class="d-block {% if it.left == 0 %}text-danger{% elif it.left <= 3 %}text-warning{% else %}text-success{% endif %}">{% if it.left == 0 %}Full{% else %}{{ it.left }} spots{% endif %}</small>
+          {% if not staff %}
+            {% if it.mine and it.mine.status == 'booked' %}<form method="post" class="mt-1">{% csrf_token %}<input type="hidden" name="class" value="{{ it.c.pk }}"><input type="hidden" name="date" value="{{ it.date|date:'Y-m-d' }}"><input type="hidden" name="action" value="cancel"><span class="badge bg-success">Booked</span> <button class="btn btn-link btn-sm p-0 text-danger">cancel</button></form>
+            {% elif it.mine and it.mine.status == 'waitlist' %}<form method="post" class="mt-1">{% csrf_token %}<input type="hidden" name="class" value="{{ it.c.pk }}"><input type="hidden" name="date" value="{{ it.date|date:'Y-m-d' }}"><input type="hidden" name="action" value="cancel"><span class="badge text-bg-warning">Waitlist #{{ it.mine.waitlist_position }}</span> <button class="btn btn-link btn-sm p-0 text-danger">leave</button></form>
+            {% elif it.date >= today %}<form method="post" class="mt-1">{% csrf_token %}<input type="hidden" name="class" value="{{ it.c.pk }}"><input type="hidden" name="date" value="{{ it.date|date:'Y-m-d' }}"><button class="btn btn-sm btn-gym py-0 px-2">{% if it.left %}Book{% else %}Join waitlist{% endif %}</button></form>{% endif %}
+          {% endif %}
+        {% if staff %}</a>{% else %}</div>{% endif %}
+      {% endfor %}
+    </td>{% endfor %}</tr>
+  {% empty %}
+    <tr><td colspan="8" class="text-center text-muted py-5"><div data-lottie="empty" style="height:120px"></div>No classes scheduled yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>

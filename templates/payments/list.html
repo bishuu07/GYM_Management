@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Payments</h1><p class="page-sub mb-0">{{ start|gdate }} → {{ end|gdate }}</p></div>
+  {% include "partials/export.html" %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4" data-aos="fade-up"><div class="card stat-card"><div class="stat-icon bg-grad-1"><i class="bi bi-cash-stack"></i></div>
+    <div class="stat-value" data-count="{{ total|floatformat:0 }}" data-prefix="{{ gym.currency_symbol }} ">{{ total|money }}</div><div class="stat-label">Net collection in period</div></div></div>
+  <div class="col-md-8" data-aos="fade-up" data-aos-delay="100"><form class="card p-3 h-100">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3"><label class="form-label">From</label><input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control"></div>
+      <div class="col-6 col-md-3"><label class="form-label">To</label><input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Method</label><select name="method" class="form-select"><option value="">All</option>{% for v, l in methods %}<option value="{{ v }}" {% if request.GET.method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label">Search</label><input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Name / invoice"></div>
+      <div class="col-md-1"><button class="btn btn-gym w-100"><i class="bi bi-funnel"></i></button></div>
+    </div></form></div>
+</div>
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Invoice</th><th>Date</th><th>Member</th><th>Method</th><th>By</th><th class="text-end">Amount</th><th></th></tr></thead>
+  <tbody>{% for p in page %}
+    <tr><td><a href="{% url 'payments:detail' p.pk %}">{{ p.invoice_no }}</a></td><td>{{ p.date|gdate }}</td>
+      <td><a href="{% url 'members:detail' p.member_id %}">{{ p.member.full_name }}</a></td><td>{{ p.get_method_display }}</td><td class="small text-muted">{{ p.received_by|default:"online" }}</td>
+      <td class="text-end {% if p.kind == 'refund' %}text-danger{% endif %}">{% if p.kind == 'refund' %}-{% endif %}{{ p.amount|money }}</td>
+      <td class="text-end"><a href="{% url 'payments:invoice' p.pk %}" target="_blank" class="btn btn-sm btn-outline-light"><i class="bi bi-printer"></i></a></td></tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No payments in this period.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "partials/pagination.html" %}
+{% endblock %}

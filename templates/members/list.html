@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Members</h1><p class="page-sub mb-0"><span id="liveTotal">{{ total }}</span> found</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% include "partials/export.html" %}
+    <a href="{% url 'members:import' %}" class="btn btn-sm btn-outline-light"><i class="bi bi-upload"></i> Import Excel</a>
+    <a href="{% url 'members:add' %}" class="btn btn-gym"><i class="bi bi-person-plus"></i> Add member</a>
+  </div>
+</div>
+
+<form class="card p-3 mb-3" data-aos="fade-up">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><input name="q" id="liveQ" value="{{ request.GET.q }}" class="form-control" placeholder="Name, phone, ID, email" autocomplete="off"></div>
+    <div class="col-6 col-md-2"><select name="status" class="form-select"><option value="">Any status</option>
+      {% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><select name="plan" class="form-select"><option value="">Any plan</option>
+      {% for p in plans %}<option value="{{ p.pk }}" {% if request.GET.plan == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><select name="shift" class="form-select"><option value="">Any shift</option>      <option value="morning" {% if request.GET.shift == 'morning' %}selected{% endif %}>Morning</option>
+      <option value="day" {% if request.GET.shift == 'day' %}selected{% endif %}>Day</option>
+      <option value="evening" {% if request.GET.shift == 'evening' %}selected{% endif %}>Evening</option></select></div>
+    <div class="col-6 col-md-1"><select name="gender" class="form-select"><option value="">All</option>
+      <option value="M" {% if request.GET.gender == 'M' %}selected{% endif %}>M</option><option value="F" {% if request.GET.gender == 'F' %}selected{% endif %}>F</option></select></div>
+    <div class="col-md-2 d-flex gap-2 align-items-center">
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="expiring" value="1" id="exp" {% if request.GET.expiring %}checked{% endif %}><label class="form-check-label small" for="exp">Expiring 7d</label></div>
+      <button class="btn btn-gym btn-sm ms-auto"><i class="bi bi-funnel"></i></button>
+    </div>
+  </div>
+</form>
+
+<div class="card" data-aos="fade-up" data-aos-delay="100">
+  <div class="table-responsive">
+  <table class="table table-hover">
+    <thead><tr><th>Member</th><th>Phone</th><th>Plan</th><th>Expiry</th><th>Status</th><th class="text-end">Due</th></tr></thead>
+    <tbody id="memberRows">{% include "members/_rows.html" %}</tbody>
+  </table>
+  </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  const q = document.getElementById("liveQ"), body = document.getElementById("memberRows"), form = q.closest("form");
+  let timer, ctrl;
+  q.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (ctrl) ctrl.abort();
+      ctrl = new AbortController();
+      GYM.skeletonRows(body, 6, 6);
+      const params = new URLSearchParams(new FormData(form));
+      params.set("partial", "1");
+      try {
+        const r = await fetch("?" + params, { signal: ctrl.signal });
+        body.innerHTML = await r.text();
+        document.getElementById("liveTotal").textContent = r.headers.get("X-Total") || "";
+        GYM.initLottie(body);
+        params.delete("partial"); history.replaceState(null, "", "?" + params);
+      } catch (e) { /* aborted */ }
+    }, 300);
+  });
+})();
+</script>
+{% endblock %}

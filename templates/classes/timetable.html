@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Class timetable{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Class timetable</h1><p class="page-sub mb-0">Week of {{ days.0|gdate }} · click a class to see the roster</p></div>
+  <div class="d-flex gap-2">
+    <a href="?week={{ prev|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-left"></i></a>
+    <a href="?" class="btn btn-outline-light">This week</a>
+    <a href="?week={{ next|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-right"></i></a>
+    {% if user|has_role:"manager" %}<a href="{% url 'classes:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> New class</a>{% endif %}
+  </div>
+</div>
+{% include "classes/_grid.html" with staff=True %}
+{% if user|has_role:"manager" and all_classes %}
+<h5 class="mt-4">All classes</h5>
+<div class="d-flex flex-wrap gap-2">{% for c in all_classes %}<a href="{% url 'classes:edit' c.pk %}" class="btn btn-sm btn-outline-light" style="border-left:4px solid {{ c.color }}">{{ c.name }} · {{ c.day_labels }} {{ c.start_time|time:"H:i" }}{% if not c.is_active %} (off){% endif %}</a>{% endfor %}</div>
+{% endif %}
+{% endblock %}

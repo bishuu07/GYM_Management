@@ -1,0 +1,16 @@
+{% load gym_tags %}
+    {% for m in page %}{% with d=m.days_left %}
+      <tr class="{% if d is not None and d <= 3 and d >= 0 %}row-expiring{% endif %}" style="cursor:pointer" onclick="location='{% url 'members:detail' m.pk %}'">
+        <td><div class="d-flex align-items-center gap-2">
+          {% if m.photo %}<img src="{{ m.photo.url }}" class="avatar" alt="">{% else %}<span class="avatar">{{ m.full_name|first }}</span>{% endif %}
+          <div><div class="fw-medium">{{ m.full_name }}</div><small class="text-muted">{{ m.member_id }}</small></div></div></td>
+        <td>{{ m.phone }}</td>
+        <td>{{ m.current_subscription.plan.name|default:"-" }}</td>
+        <td>{% if m.expiry_date %}{{ m.expiry_date|gdate }}<br><small class="{% if d < 0 %}text-danger{% elif d <= 7 %}text-warning{% else %}text-muted{% endif %}">{% if d < 0 %}{{ d|stringformat:'d'|cut:'-' }} days ago{% else %}{{ d }} days left{% endif %}</small>{% else %}-{% endif %}</td>
+        <td>{% include "partials/status.html" %}</td>
+        <td class="text-end">{% with due=m.total_due %}{% if due %}<span class="text-warning">{{ due|money }}</span>{% else %}<span class="text-muted">-</span>{% endif %}{% endwith %}</td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="6" class="text-center py-5 text-muted"><div data-lottie="empty" style="height:120px"></div>No members found. <a href="{% url 'members:add' %}">Add your first member</a></td></tr>
+    {% endfor %}
+    

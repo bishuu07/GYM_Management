@@ -1,0 +1,706 @@
+Table accounts_User {
+  id int [pk]
+  password string
+  last_login datetime
+  is_superuser bool
+  username string
+  first_name string
+  last_name string
+  email string
+  is_staff bool
+  is_active bool
+  date_joined datetime
+  role string
+  phone string
+  branch_id int
+}
+
+Table accounts_ActivityLog {
+  id int [pk]
+  user_id int
+  action string
+  model string
+  object_repr string
+  detail text
+  timestamp datetime
+}
+
+Table accounts_LoginAttempt {
+  id int [pk]
+  identifier string
+  ip int
+  timestamp datetime
+}
+
+Table gymsettings_GymSettings {
+  id int [pk]
+  name string
+  tagline string
+  about text
+  logo image
+  favicon image
+  hero_image image
+  payment_qr image
+  address string
+  phone string
+  email string
+  pan_vat_no string
+  map_embed_url string
+  facebook string
+  instagram string
+  primary_color string
+  secondary_color string
+  accent_color string
+  currency_symbol string
+  date_mode string
+  default_language string
+  opening_hours string
+  weekly_holiday string
+  invoice_prefix string
+  vat_enabled bool
+  vat_percent decimal
+  admission_fee decimal
+  grace_days int
+  freeze_allowed bool
+  max_freeze_days int
+  feature_trainers bool
+  feature_expenses bool
+  feature_sms bool
+  feature_online_payment bool
+  feature_multi_branch bool
+  feature_qr_attendance bool
+  feature_website bool
+  feature_body_tracking bool
+  feature_workouts bool
+  feature_diet bool
+  feature_classes bool
+  feature_inventory bool
+  feature_shop bool
+  feature_lockers bool
+  feature_challenges bool
+  feature_whatsapp bool
+  setup_complete bool
+  updated_at datetime
+}
+
+Table branches_Branch {
+  id int [pk]
+  name string
+  code string
+  address string
+  phone string
+  is_active bool
+}
+
+Table members_Member {
+  id int [pk]
+  member_id string
+  branch_id int
+  user_id int
+  full_name string
+  gender string
+  dob date
+  phone string
+  email string
+  province string
+  district string
+  municipality string
+  ward int
+  tole string
+  id_number string
+  photo image
+  emergency_name string
+  emergency_phone string
+  blood_group string
+  medical_notes text
+  goal string
+  custom_fields json
+  trainer_id int
+  joined_date date
+  status string
+  biometric_id int
+  qr_token uuid
+  notes text
+  is_deleted bool
+  created_at datetime
+}
+
+Table members_BodyMeasurement {
+  id int [pk]
+  member_id int
+  date date
+  weight decimal
+  height decimal
+  chest decimal
+  waist decimal
+  arms decimal
+  body_fat decimal
+  photo image
+}
+
+Table members_Freeze {
+  id int [pk]
+  member_id int
+  start_date date
+  end_date date
+  reason string
+  cancelled bool
+  created_by_id int
+  created_at datetime
+}
+
+Table plans_Plan {
+  id int [pk]
+  name string
+  category string
+  plan_type string
+  duration_value int
+  duration_unit string
+  price decimal
+  admission_fee decimal
+  includes_pt bool
+  shift string
+  gender string
+  description text
+  color string
+  is_featured bool
+  is_active bool
+}
+
+Table plans_Coupon {
+  id int [pk]
+  code string
+  name string
+  discount_type string
+  value decimal
+  valid_from date
+  valid_to date
+  max_uses int
+  is_active bool
+}
+
+Table plans_Subscription {
+  id int [pk]
+  member_id int
+  plan_id int
+  start_date date
+  end_date date
+  price decimal
+  admission_fee decimal
+  discount decimal
+  coupon_id int
+  vat_amount decimal
+  final_amount decimal
+  status string
+  note string
+  created_by_id int
+  created_at datetime
+}
+
+Table payments_Payment {
+  id int [pk]
+  invoice_no string
+  member_id int
+  subscription_id int
+  charge_id int
+  branch_id int
+  kind string
+  amount decimal
+  method string
+  date date
+  reference string
+  remarks string
+  received_by_id int
+  is_deleted bool
+  created_at datetime
+}
+
+Table payments_Charge {
+  id int [pk]
+  member_id int
+  kind string
+  description string
+  amount decimal
+  date date
+  is_deleted bool
+  created_at datetime
+}
+
+Table payments_OnlinePayment {
+  id int [pk]
+  uuid string
+  gateway string
+  subscription_id int
+  amount decimal
+  status string
+  gateway_ref string
+  payment_id int
+  created_at datetime
+}
+
+Table attendance_Attendance {
+  id int [pk]
+  member_id int
+  branch_id int
+  date date
+  check_in datetime
+  check_out datetime
+  method string
+}
+
+Table attendance_BiometricDevice {
+  id int [pk]
+  name string
+  branch_id int
+  ip int
+  port int
+  password int
+  is_active bool
+  last_sync datetime
+  last_result string
+}
+
+Table trainers_Staff {
+  id int [pk]
+  branch_id int
+  user_id int
+  name string
+  photo image
+  phone string
+  email string
+  role string
+  specialization string
+  certificates text
+  bio text
+  salary decimal
+  pt_commission_percent decimal
+  shift string
+  join_date date
+  show_on_website bool
+  is_active bool
+}
+
+Table trainers_SalaryPayment {
+  id int [pk]
+  staff_id int
+  month_label string
+  basic decimal
+  commission decimal
+  bonus decimal
+  advance_deduction decimal
+  paid_on date
+  remarks string
+}
+
+Table trainers_StaffAttendance {
+  id int [pk]
+  staff_id int
+  date date
+  check_in datetime
+  check_out datetime
+}
+
+Table expenses_Expense {
+  id int [pk]
+  branch_id int
+  category string
+  amount decimal
+  date date
+  description string
+  bill_photo image
+  created_by_id int
+  is_deleted bool
+}
+
+Table notifications_MessageTemplate {
+  id int [pk]
+  key string
+  text text
+  send_sms bool
+  send_email bool
+  send_whatsapp bool
+  is_active bool
+}
+
+Table notifications_Notification {
+  id int [pk]
+  title string
+  message text
+  level string
+  link string
+  is_read bool
+  created_at datetime
+}
+
+Table notifications_MessageLog {
+  id int [pk]
+  member_id int
+  channel string
+  key string
+  to string
+  text text
+  status string
+  created_at datetime
+}
+
+Table notifications_Festival {
+  id int [pk]
+  name string
+  date date
+  greeting text
+  send_greeting bool
+  offer_percent int
+  offer_days int
+  sent bool
+}
+
+Table website_Inquiry {
+  id int [pk]
+  name string
+  phone string
+  email string
+  interested_plan_id int
+  message text
+  status string
+  follow_up_date date
+  notes text
+  created_at datetime
+}
+
+Table website_Testimonial {
+  id int [pk]
+  name string
+  text text
+  photo image
+  is_active bool
+}
+
+Table website_GalleryImage {
+  id int [pk]
+  image image
+  caption string
+  order int
+}
+
+Table website_Facility {
+  id int [pk]
+  icon string
+  title string
+  text string
+  order int
+}
+
+Table workouts_Exercise {
+  id int [pk]
+  name string
+  muscle_group string
+  equipment string
+  level string
+  instructions text
+  image image
+  video_url string
+}
+
+Table workouts_WorkoutPlan {
+  id int [pk]
+  name string
+  goal string
+  level string
+  description text
+  is_template bool
+  generated bool
+  created_by_id int
+  created_at datetime
+}
+
+Table workouts_WorkoutDay {
+  id int [pk]
+  plan_id int
+  order int
+  title string
+}
+
+Table workouts_WorkoutItem {
+  id int [pk]
+  day_id int
+  exercise_id int
+  sets int
+  reps string
+  rest_seconds int
+  notes string
+  order int
+}
+
+Table workouts_MemberWorkout {
+  id int [pk]
+  member_id int
+  plan_id int
+  start_date date
+  is_active bool
+  notes string
+  assigned_by_id int
+}
+
+Table workouts_Food {
+  id int [pk]
+  name string
+  name_ne string
+  serving string
+  calories int
+  protein decimal
+  carbs decimal
+  fat decimal
+  is_veg bool
+}
+
+Table workouts_DietPlan {
+  id int [pk]
+  name string
+  goal string
+  target_calories int
+  target_protein int
+  notes text
+  is_template bool
+  generated bool
+  created_at datetime
+}
+
+Table workouts_DietItem {
+  id int [pk]
+  diet_id int
+  meal string
+  food_id int
+  quantity decimal
+}
+
+Table workouts_MemberDiet {
+  id int [pk]
+  member_id int
+  diet_id int
+  start_date date
+  is_active bool
+}
+
+Table classes_GymClass {
+  id int [pk]
+  name string
+  category string
+  trainer_id int
+  branch_id int
+  days string
+  start_time time
+  end_time time
+  capacity int
+  room string
+  color string
+  description string
+  members_only bool
+  is_active bool
+}
+
+Table classes_Booking {
+  id int [pk]
+  gym_class_id int
+  member_id int
+  date date
+  status string
+  created_at datetime
+}
+
+Table inventory_Equipment {
+  id int [pk]
+  branch_id int
+  name string
+  category string
+  brand string
+  quantity int
+  purchase_date date
+  cost decimal
+  supplier string
+  warranty_until date
+  condition string
+  last_maintenance date
+  maintenance_interval_days int
+  photo image
+  notes text
+  is_active bool
+}
+
+Table inventory_MaintenanceLog {
+  id int [pk]
+  equipment_id int
+  date date
+  work_done string
+  cost decimal
+  done_by string
+}
+
+Table inventory_Product {
+  id int [pk]
+  name string
+  category string
+  sku string
+  price decimal
+  cost_price decimal
+  stock int
+  low_stock_level int
+  photo image
+  is_active bool
+}
+
+Table inventory_StockEntry {
+  id int [pk]
+  product_id int
+  quantity int
+  unit_cost decimal
+  date date
+  note string
+  created_by_id int
+}
+
+Table inventory_Sale {
+  id int [pk]
+  branch_id int
+  product_id int
+  member_id int
+  quantity int
+  unit_price decimal
+  total decimal
+  paid_now bool
+  method string
+  charge_id int
+  date date
+  sold_by_id int
+  is_void bool
+}
+
+Table inventory_Locker {
+  id int [pk]
+  branch_id int
+  number string
+  section string
+  monthly_fee decimal
+  is_active bool
+}
+
+Table inventory_LockerAssignment {
+  id int [pk]
+  locker_id int
+  member_id int
+  start_date date
+  end_date date
+  months int
+  key_deposit decimal
+  charge_id int
+  is_active bool
+}
+
+Table challenges_Challenge {
+  id int [pk]
+  title string
+  description string
+  metric string
+  start_date date
+  end_date date
+  target int
+  prize string
+  icon string
+  open_to_all bool
+  is_active bool
+}
+
+Table challenges_ChallengeEntry {
+  id int [pk]
+  challenge_id int
+  member_id int
+  joined_at datetime
+}
+
+Table tenants_Tenant {
+  id int [pk]
+  slug string
+  name string
+  domain string
+  owner_name string
+  owner_phone string
+  owner_email string
+  monthly_fee decimal
+  paid_until date
+  trial_days int
+  is_active bool
+  created_at datetime
+}
+
+Table tenants_TenantInvoice {
+  id int [pk]
+  tenant_id int
+  months int
+  amount decimal
+  method string
+  reference string
+  paid_on date
+  period_end date
+}
+
+Ref: accounts_User.branch_id > branches_Branch.id
+Ref: accounts_ActivityLog.user_id > accounts_User.id
+Ref: members_Member.branch_id > branches_Branch.id
+Ref: members_Member.user_id - accounts_User.id
+Ref: members_Member.trainer_id > trainers_Staff.id
+Ref: members_BodyMeasurement.member_id > members_Member.id
+Ref: members_Freeze.member_id > members_Member.id
+Ref: members_Freeze.created_by_id > accounts_User.id
+Ref: plans_Subscription.member_id > members_Member.id
+Ref: plans_Subscription.plan_id > plans_Plan.id
+Ref: plans_Subscription.coupon_id > plans_Coupon.id
+Ref: plans_Subscription.created_by_id > accounts_User.id
+Ref: payments_Payment.member_id > members_Member.id
+Ref: payments_Payment.subscription_id > plans_Subscription.id
+Ref: payments_Payment.charge_id > payments_Charge.id
+Ref: payments_Payment.branch_id > branches_Branch.id
+Ref: payments_Payment.received_by_id > accounts_User.id
+Ref: payments_Charge.member_id > members_Member.id
+Ref: payments_OnlinePayment.subscription_id > plans_Subscription.id
+Ref: payments_OnlinePayment.payment_id - payments_Payment.id
+Ref: attendance_Attendance.member_id > members_Member.id
+Ref: attendance_Attendance.branch_id > branches_Branch.id
+Ref: attendance_BiometricDevice.branch_id > branches_Branch.id
+Ref: trainers_Staff.branch_id > branches_Branch.id
+Ref: trainers_Staff.user_id - accounts_User.id
+Ref: trainers_SalaryPayment.staff_id > trainers_Staff.id
+Ref: trainers_StaffAttendance.staff_id > trainers_Staff.id
+Ref: expenses_Expense.branch_id > branches_Branch.id
+Ref: expenses_Expense.created_by_id > accounts_User.id
+Ref: notifications_MessageLog.member_id > members_Member.id
+Ref: website_Inquiry.interested_plan_id > plans_Plan.id
+Ref: workouts_WorkoutPlan.created_by_id > accounts_User.id
+Ref: workouts_WorkoutDay.plan_id > workouts_WorkoutPlan.id
+Ref: workouts_WorkoutItem.day_id > workouts_WorkoutDay.id
+Ref: workouts_WorkoutItem.exercise_id > workouts_Exercise.id
+Ref: workouts_MemberWorkout.member_id > members_Member.id
+Ref: workouts_MemberWorkout.plan_id > workouts_WorkoutPlan.id
+Ref: workouts_MemberWorkout.assigned_by_id > accounts_User.id
+Ref: workouts_DietItem.diet_id > workouts_DietPlan.id
+Ref: workouts_DietItem.food_id > workouts_Food.id
+Ref: workouts_MemberDiet.member_id > members_Member.id
+Ref: workouts_MemberDiet.diet_id > workouts_DietPlan.id
+Ref: classes_GymClass.trainer_id > trainers_Staff.id
+Ref: classes_GymClass.branch_id > branches_Branch.id
+Ref: classes_Booking.gym_class_id > classes_GymClass.id
+Ref: classes_Booking.member_id > members_Member.id
+Ref: inventory_Equipment.branch_id > branches_Branch.id
+Ref: inventory_MaintenanceLog.equipment_id > inventory_Equipment.id
+Ref: inventory_StockEntry.product_id > inventory_Product.id
+Ref: inventory_StockEntry.created_by_id > accounts_User.id
+Ref: inventory_Sale.branch_id > branches_Branch.id
+Ref: inventory_Sale.product_id > inventory_Product.id
+Ref: inventory_Sale.member_id > members_Member.id
+Ref: inventory_Sale.charge_id - payments_Charge.id
+Ref: inventory_Sale.sold_by_id > accounts_User.id
+Ref: inventory_Locker.branch_id > branches_Branch.id
+Ref: inventory_LockerAssignment.locker_id > inventory_Locker.id
+Ref: inventory_LockerAssignment.member_id > members_Member.id
+Ref: inventory_LockerAssignment.charge_id - payments_Charge.id
+Ref: challenges_ChallengeEntry.challenge_id > challenges_Challenge.id
+Ref: challenges_ChallengeEntry.member_id > members_Member.id
+Ref: tenants_TenantInvoice.tenant_id > tenants_Tenant.id

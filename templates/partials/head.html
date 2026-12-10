@@ -1,0 +1,19 @@
+{% load gym_tags %}{% load static %}<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{ gym.name }} - {{ gym.tagline }}">
+<meta property="og:title" content="{{ gym.name }}">
+<meta property="og:description" content="{{ gym.tagline }}">
+{% if gym.logo %}<meta property="og:image" content="{{ gym.logo.url }}">{% endif %}
+<meta name="theme-color" content="{{ gym.primary_color }}">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pwa-icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+{% if gym.favicon %}<link rel="icon" href="{{ gym.favicon.url }}">{% elif gym.logo %}<link rel="icon" href="{{ gym.logo.url }}">{% endif %}
+<link href="{% asset 'fonts_css' %}" rel="stylesheet">
+<link rel="stylesheet" href="{% asset 'bootstrap_css' %}">
+<link rel="stylesheet" href="{% asset 'icons_css' %}">
+<link rel="stylesheet" href="{% asset 'aos_css' %}">
+<link rel="stylesheet" href="{% asset 'animate_css' %}">
+<link rel="stylesheet" href="{% static 'css/theme.css' %}">
+<style>:root{--primary:{{ gym.primary_color|default:'#ff3c00' }};--secondary:{{ gym.secondary_color|default:'#00e5ff' }};--accent:{{ gym.accent_color|default:'#c6ff00' }};}</style>
+<script>try{var t=localStorage.getItem("gym-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>

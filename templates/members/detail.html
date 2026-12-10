@@ -1,0 +1,227 @@
+{% extends "base.html" %}{% load static gym_tags widget_tweaks %}
+{% block title %}{{ m.full_name }}{% endblock %}
+{% block content %}
+{% with sub=m.current_subscription d=m.days_left %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4" data-aos="fade-down">
+  <div><a href="{% url 'members:list' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Members</a>
+    <h1 class="page-title">{{ m.full_name }}</h1>
+    <div class="d-flex gap-2 align-items-center">{% include "partials/status.html" %}<span class="text-muted small">{{ m.member_id }} · {{ m.branch }}</span></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    {% if user|has_role:"manager,receptionist" %}
+    <button class="btn btn-gym" data-bs-toggle="modal" data-bs-target="#renewModal"><i class="bi bi-arrow-repeat"></i> Renew</button>
+    {% endif %}
+    {% if user|has_role:"manager,receptionist,accountant" %}
+    <a href="{% url 'payments:add' m.pk %}" class="btn btn-glow-cyan"><i class="bi bi-cash"></i> Receive payment</a>
+    {% endif %}
+    <a href="{% url 'members:id_card' m.pk %}" target="_blank" class="btn btn-outline-light"><i class="bi bi-person-vcard"></i> ID card</a>
+    <div class="dropdown">
+      <button class="btn btn-outline-light" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'members:edit' m.pk %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+        {% if sub %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#changeModal"><i class="bi bi-arrow-left-right me-2"></i>Upgrade / downgrade</button></li>{% endif %}
+        {% if gym.freeze_allowed %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#freezeModal"><i class="bi bi-snow me-2"></i>Freeze</button></li>{% endif %}
+        {% if m.status == 'frozen' %}<li><form method="post" action="{% url 'members:unfreeze' m.pk %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-sun me-2"></i>Unfreeze now</button></form></li>{% endif %}
+        {% if gym.feature_multi_branch and branches %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#transferModal"><i class="bi bi-signpost-2 me-2"></i>Transfer branch</button></li>{% endif %}
+        {% if not m.user %}<li><form method="post" action="{% url 'members:portal_login' m.pk %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-key me-2"></i>Create portal login</button></form></li>{% endif %}
+        <li><a class="dropdown-item" href="{% url 'payments:refund' m.pk %}"><i class="bi bi-arrow-counterclockwise me-2"></i>Refund</a></li>
+        {% if m.total_due %}<li><a class="dropdown-item" href="{% url 'notifications:due_reminder' m.pk %}"><i class="bi bi-send me-2"></i>Send due reminder</a></li>{% endif %}
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{% url 'members:left' m.pk %}" data-confirm="{% if m.status == 'left' %}Mark as returned?{% else %}Mark this member as left?{% endif %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-door-open me-2"></i>{% if m.status == 'left' %}Mark returned{% else %}Mark as left{% endif %}</button></form></li>
+        {% if user|has_role:"manager" %}<li><form method="post" action="{% url 'members:delete' m.pk %}" data-confirm="Move {{ m.full_name }} to trash?">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete</button></form></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- profile -->
+  <div class="col-lg-4">
+    <div class="card p-4 text-center mb-3" data-aos="fade-right">
+      {% if m.photo %}<img src="{{ m.photo.url }}" class="avatar avatar-lg mx-auto" alt="">{% else %}<span class="avatar avatar-lg mx-auto">{{ m.full_name|first }}</span>{% endif %}
+      <h4 class="mt-3 mb-0">{{ m.full_name }}</h4>
+      <div class="text-muted small">{{ m.get_gender_display }}{% if m.age %} · {{ m.age }} yrs{% endif %}{% if m.blood_group %} · <span class="text-danger">{{ m.blood_group }}</span>{% endif %}</div>
+      <img src="{% url 'members:qr' m.pk %}" alt="Member QR" class="mt-3 rounded" style="width:120px;background:#fff;padding:6px">
+      <div class="small text-muted">Scan at reception to check in</div>
+    </div>
+    <div class="card p-3 small" data-aos="fade-right" data-aos-delay="100">
+      <dl class="row mb-0">
+        <dt class="col-5 text-muted fw-normal">Phone</dt><dd class="col-7"><a href="tel:{{ m.phone }}">{{ m.phone }}</a>
+          {% if gym.feature_whatsapp %}<a href="{{ m.phone|wa_link:wa_text }}" target="_blank" rel="noopener" class="ms-1 text-success" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+          <a href="{{ m.phone|viber_link }}" class="ms-1" style="color:#7360f2" title="Viber"><i class="bi bi-chat-dots-fill"></i></a>{% endif %}</dd>
+        {% if m.email %}<dt class="col-5 text-muted fw-normal">Email</dt><dd class="col-7 text-break">{{ m.email }}</dd>{% endif %}
+        {% if m.dob %}<dt class="col-5 text-muted fw-normal">DOB</dt><dd class="col-7">{{ m.dob|gdate }}</dd>{% endif %}
+        <dt class="col-5 text-muted fw-normal">Joined</dt><dd class="col-7">{{ m.joined_date|gdate }}</dd>
+        {% if m.address %}<dt class="col-5 text-muted fw-normal">Address</dt><dd class="col-7">{{ m.address }}</dd>{% endif %}
+        {% if m.emergency_phone %}<dt class="col-5 text-muted fw-normal">Emergency</dt><dd class="col-7">{{ m.emergency_name }} {{ m.emergency_phone }}</dd>{% endif %}
+        {% if m.goal %}<dt class="col-5 text-muted fw-normal">Goal</dt><dd class="col-7">{{ m.goal }}</dd>{% endif %}
+        {% if m.trainer %}<dt class="col-5 text-muted fw-normal">Trainer</dt><dd class="col-7">{{ m.trainer }}</dd>{% endif %}
+        {% if m.id_number %}<dt class="col-5 text-muted fw-normal">ID no.</dt><dd class="col-7">{{ m.id_number }}</dd>{% endif %}
+        {% for k, v in m.custom_fields.items %}<dt class="col-5 text-muted fw-normal">{{ k }}</dt><dd class="col-7">{{ v }}</dd>{% endfor %}
+        {% if m.user %}<dt class="col-5 text-muted fw-normal">Portal login</dt><dd class="col-7">{{ m.user.username }}</dd>{% endif %}
+      </dl>
+      {% if m.medical_notes %}<div class="alert alert-warning py-2 small mb-0 mt-2"><i class="bi bi-heart-pulse"></i> {{ m.medical_notes }}</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- plan + tabs -->
+  <div class="col-lg-8">
+    <div class="card p-4 mb-3" data-aos="fade-left">
+      <div class="row align-items-center g-3">
+        <div class="col-sm-auto text-center">
+          {% if sub %}<div class="ring" data-ring="{% if d > 0 %}{{ d }}{% else %}0{% endif %}" data-total="{{ m.total_days }}" data-label="{% if d < 0 %}0{% else %}{{ d }}{% endif %}"></div>
+          {% else %}<div class="ring" data-ring="0" data-total="1" data-label="—" data-caption="no plan"></div>{% endif %}
+        </div>
+        <div class="col">
+          {% if sub %}
+          <div class="section-kicker">Current plan</div>
+          <h3 class="mb-1">{{ sub.plan.name }}</h3>
+          <div class="text-muted small mb-2">{{ sub.start_date|gdate }} → {{ sub.end_date|gdate }}</div>
+          {% if m.status == 'frozen' %}<div class="text-info small"><i class="bi bi-snow"></i> Frozen - expiry is extended automatically.</div>{% endif %}
+          {% if d is not None and d < 0 %}<div class="text-danger small"><i class="bi bi-exclamation-triangle"></i> Expired {{ d|stringformat:'d'|cut:'-' }} days ago</div>{% endif %}
+          {% else %}<h3>No active plan</h3><p class="text-muted small">Click Renew to start a plan.</p>{% endif %}
+        </div>
+        <div class="col-sm-auto">
+          <div class="glass p-3 text-center"><div class="small text-muted">Total due</div>
+            <div class="display-font fs-2 {% if m.total_due %}text-warning{% else %}text-success{% endif %}">{{ m.total_due|money }}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" data-aos="fade-up">
+      <div class="card-header pb-0"><ul class="nav nav-tabs card-header-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tPay">Payments</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tPlans">Plans</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tAtt">Attendance</button></li>
+        {% if gym.feature_body_tracking %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#progress" id="progressTab">Progress</button></li>{% endif %}
+        {% if gym.feature_workouts or gym.feature_diet %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#training" id="trainingTab">Training</button></li>{% endif %}
+      </ul></div>
+      <div class="tab-content p-3">
+        <div class="tab-pane fade show active" id="tPay">
+          <div class="table-responsive"><table class="table table-sm">
+            <thead><tr><th>Invoice</th><th>Date</th><th>Method</th><th class="text-end">Amount</th><th></th></tr></thead>
+            <tbody>{% for p in payments %}
+              <tr><td><a href="{% url 'payments:detail' p.pk %}">{{ p.invoice_no }}</a></td><td>{{ p.date|gdate }}</td><td>{{ p.get_method_display }}</td>
+                <td class="text-end {% if p.kind == 'refund' %}text-danger{% endif %}">{% if p.kind == 'refund' %}-{% endif %}{{ p.amount|money }}</td>
+                <td class="text-end"><a href="{% url 'payments:invoice' p.pk %}" target="_blank" class="btn btn-sm btn-outline-light"><i class="bi bi-printer"></i></a></td></tr>
+            {% empty %}<tr><td colspan="5" class="text-muted text-center py-3">No payments yet.</td></tr>{% endfor %}</tbody>
+          </table></div>
+          {% if charges %}<h6 class="mt-3">Other charges (shop, locker…)</h6><table class="table table-sm small">
+            {% for c in charges %}<tr><td>{{ c.date|bs }}</td><td>{{ c.description }}</td><td class="text-end">{{ c.amount|money }}</td><td class="text-end">{% if c.due %}<span class="text-warning">due {{ c.due|money }}</span>{% else %}<span class="text-success">paid</span>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+        </div>
+        <div class="tab-pane fade" id="tPlans">
+          <div class="timeline">{% for s in subs %}
+            <div class="t-item"><div class="d-flex justify-content-between flex-wrap">
+              <div><b>{{ s.plan.name }}</b> {% if s.status != 'active' %}<span class="badge text-bg-secondary">{{ s.get_status_display }}</span>{% endif %}
+                <div class="small text-muted">{{ s.start_date|gdate }} → {{ s.end_date|gdate }}{% if s.note %} · {{ s.note }}{% endif %}</div></div>
+              <div class="text-end small">Bill {{ s.final_amount|money }}<br>Paid {{ s.paid|money }} {% if s.due %}· <span class="text-warning">Due {{ s.due|money }}</span>{% endif %}
+                {% if s.status == 'active' and user|has_role:"manager" %}<form method="post" action="{% url 'plans:cancel' s.pk %}" class="d-inline" data-confirm="Cancel this subscription?">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0 ms-2">cancel</button></form>{% endif %}</div>
+            </div></div>
+          {% empty %}<p class="text-muted">No plans yet.</p>{% endfor %}</div>
+          {% if freezes %}<h6 class="mt-3">Freezes</h6><ul class="small text-muted">{% for f in freezes %}<li>{{ f.start_date|gdate }} → {{ f.end_date|gdate }} ({{ f.days }} days){% if f.cancelled %} cancelled{% endif %} {{ f.reason }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="tab-pane fade" id="tAtt">
+          <p class="small text-muted mb-2">{{ attendance_count }} visits in the last 6 months</p>
+          <div class="heatmap" id="heatmap"></div>
+        </div>
+        {% if gym.feature_workouts or gym.feature_diet %}
+        <div class="tab-pane fade" id="training">
+          {% include "members/_training_tab.html" %}
+        </div>
+        {% endif %}
+        {% if gym.feature_body_tracking %}
+        <div class="tab-pane fade" id="progress">
+          <div class="row g-3">
+            <div class="col-md-7"><canvas id="weightChart" height="200"></canvas>
+              <div class="table-responsive mt-2"><table class="table table-sm small">
+                <thead><tr><th>Date</th><th>Weight</th><th>BMI</th><th>Chest</th><th>Waist</th><th>Arms</th><th>Fat%</th><th></th></tr></thead>
+                <tbody>{% for x in measurements %}<tr><td>{{ x.date|bs }}</td><td>{{ x.weight }}</td><td>{{ x.bmi|default:"-" }}</td><td>{{ x.chest|default:"-" }}</td><td>{{ x.waist|default:"-" }}</td><td>{{ x.arms|default:"-" }}</td><td>{{ x.body_fat|default:"-" }}</td>
+                  <td>{% if x.photo %}<a href="{{ x.photo.url }}" target="_blank"><i class="bi bi-image"></i></a>{% endif %}</td></tr>{% endfor %}</tbody>
+              </table></div>
+            </div>
+            <div class="col-md-5"><form method="post" action="{% url 'members:measurement' m.pk %}" enctype="multipart/form-data" class="glass p-3">{% csrf_token %}
+              <h6>Add measurement</h6><div class="row">{% for field in measure_form %}{% include "partials/field.html" with col="col-6" %}{% endfor %}</div>
+              <button class="btn btn-gym btn-sm w-100">Save</button></form></div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Renew modal -->
+<div class="modal fade" id="renewModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{% url 'plans:renew' m.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Renew membership</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="form-label">Plan</label>
+    <select name="plan" id="rPlan" class="form-select mb-2" required>{% for p in plans %}<option value="{{ p.pk }}" {% if sub.plan_id == p.pk %}selected{% endif %}>{{ p.name }} - {{ p.duration_label }} - {{ p.price|money }}</option>{% endfor %}</select>
+    <div class="row g-2"><div class="col-6"><label class="form-label">Discount</label><input name="discount" id="rDisc" type="number" min="0" class="form-control" value="0"></div>
+      <div class="col-6"><label class="form-label">Coupon</label><input name="coupon" id="rCoupon" class="form-control" placeholder="DASHAIN"></div></div>
+    <div class="glass p-2 my-2 small" id="rQuote">…</div>
+    <div class="row g-2"><div class="col-6"><label class="form-label">Paid now</label><input name="paid" id="rPaid" type="number" min="0" step="0.01" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Method</label><select name="method" class="form-select">{% for v, l in methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-gym w-100"><i class="bi bi-arrow-repeat"></i> Renew</button></div>
+</form></div></div>
+
+<!-- Change plan modal -->
+<div class="modal fade" id="changeModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{% url 'plans:change' m.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Upgrade / downgrade</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p class="small text-muted">The unused value of the current plan (pro-rata, up to what was paid) is credited to the new plan, which starts today.</p>
+    <select name="plan" class="form-select">{% for p in plans %}<option value="{{ p.pk }}">{{ p.name }} - {{ p.duration_label }} - {{ p.price|money }}</option>{% endfor %}</select></div>
+  <div class="modal-footer"><button class="btn btn-gym">Change plan</button></div>
+</form></div></div>
+
+<!-- Freeze modal -->
+<div class="modal fade" id="freezeModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{% url 'members:freeze' m.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Freeze membership</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p class="small text-muted">Max {{ gym.max_freeze_days }} days. Expiry is extended by the freeze length.</p>
+    <div class="row">{% for field in freeze_form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div></div>
+  <div class="modal-footer"><button class="btn btn-gym"><i class="bi bi-snow"></i> Freeze</button></div>
+</form></div></div>
+
+{% if branches %}
+<div class="modal fade" id="transferModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{% url 'members:transfer' m.pk %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Transfer to branch</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><select name="branch" class="form-select">{% for b in branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="modal-footer"><button class="btn btn-gym">Transfer</button></div>
+</form></div></div>
+{% endif %}
+{% endwith %}
+{{ attendance_json|json_script:"attData" }}
+{{ chart_json|json_script:"chartData" }}
+{% endblock %}
+{% block js %}
+<script src="{% static 'js/heatmap.js' %}"></script>
+<script>
+renderHeatmap(document.getElementById("heatmap"), JSON.parse(JSON.parse(document.getElementById("attData").textContent)), 182);
+
+const cd = JSON.parse(JSON.parse(document.getElementById("chartData").textContent));
+let wChart;
+function drawWeight() {
+  const el = document.getElementById("weightChart");
+  if (!el || wChart || !cd.labels.length) return;
+  wChart = new Chart(el, { type: "line", data: { labels: cd.labels, datasets: [{ label: "Weight (kg)", data: cd.weight, tension: .35, fill: true,
+    borderColor: GYM.getVar("--accent"), backgroundColor: "rgba(198,255,0,.08)", pointRadius: 4 }] }, options: { plugins: { legend: { display: false } } } });
+}
+const pt = document.getElementById("progressTab");
+if (pt) pt.addEventListener("shown.bs.tab", drawWeight);
+if (location.hash === "#progress" && pt) bootstrap.Tab.getOrCreateInstance(pt).show();
+const tt = document.getElementById("trainingTab");
+if (location.hash === "#training" && tt) bootstrap.Tab.getOrCreateInstance(tt).show();
+
+// renew quote
+const rPlan = document.getElementById("rPlan");
+async function rq() {
+  const q = new URLSearchParams({ plan: rPlan.value, member: "{{ m.pk }}", discount: rDisc.value || 0, coupon: rCoupon.value });
+  const d = await (await fetch("{% url 'plans:quote' %}?" + q)).json();
+  if (!d.ok) return;
+  const f = v => "{{ gym.currency_symbol }} " + Number(v).toLocaleString("en-IN");
+  document.getElementById("rQuote").innerHTML = `Valid <b>${d.start}</b> → <b>${d.end}</b><br>Price ${f(d.price)} + admission ${f(d.admission)} − discount ${f(d.discount)} + VAT ${f(d.vat)} = <b class="text-primary-gym fs-5">${f(d.total)}</b> <span class="text-accent">${d.coupon}</span>`;
+  rPaid.value = d.total;
+}
+["change", "input"].forEach(ev => [rPlan, rDisc, rCoupon].forEach(el => el.addEventListener(ev, rq)));
+document.getElementById("renewModal").addEventListener("shown.bs.modal", rq);
+</script>
+{% endblock %}

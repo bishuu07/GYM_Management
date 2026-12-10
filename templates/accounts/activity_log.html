@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<h1 class="page-title mb-4" data-aos="fade-down">Activity log</h1>
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-sm table-hover">
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>What</th><th>Detail</th></tr></thead>
+  <tbody>{% for l in page %}
+    <tr><td class="text-nowrap">{{ l.timestamp|date:"Y-m-d H:i" }}</td><td>{{ l.user|default:"-" }}</td>
+      <td><span class="badge text-bg-dark">{{ l.action }}</span></td><td>{{ l.model }} {{ l.object_repr }}</td><td class="small text-muted">{{ l.detail }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted text-center py-4">No activity yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "partials/pagination.html" %}
+{% endblock %}

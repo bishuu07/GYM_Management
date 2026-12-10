@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}{{ diet.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><a href="/workouts/?tab=diets" class="small text-muted"><i class="bi bi-arrow-left"></i> Diet plans</a>
+    <h1 class="page-title">{{ diet.name }}</h1><p class="page-sub mb-0">{{ diet.get_goal_display }}{% if diet.generated %} · <span class="text-accent"><i class="bi bi-stars"></i> smart suggestion</span>{% endif %}</p></div>
+  <div class="d-flex gap-2 no-print"><button onclick="print()" class="btn btn-outline-light"><i class="bi bi-printer"></i> Print</button>
+    {% if can_edit %}<a href="{% url 'workouts:diet_edit' diet.pk %}" class="btn btn-outline-light"><i class="bi bi-pencil"></i> Edit</a>{% endif %}</div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-label">Calories</div><div class="stat-value" data-count="{{ totals.calories }}">{{ totals.calories }}</div>
+    {% if diet.target_calories %}<small class="text-muted">target {{ diet.target_calories }}</small>{% endif %}</div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-label">Protein (g)</div><div class="stat-value text-accent" data-count="{{ totals.protein }}">{{ totals.protein }}</div>
+    {% if diet.target_protein %}<small class="text-muted">target {{ diet.target_protein }}</small>{% endif %}</div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-label">Carbs (g)</div><div class="stat-value" data-count="{{ totals.carbs }}">{{ totals.carbs }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-label">Fat (g)</div><div class="stat-value" data-count="{{ totals.fat }}">{{ totals.fat }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">{% for meal in meals %}
+    <div class="card mb-3" data-aos="fade-up"><div class="card-header d-flex justify-content-between"><span>{{ meal.label }}</span><small class="text-muted">{{ meal.kcal }} kcal</small></div>
+      <table class="table table-sm mb-0">{% for r in meal.rows %}<tr><td>{{ r.food.name }} <small class="text-muted">{{ r.food.name_ne }}</small></td><td class="small">{{ r.quantity|floatformat:"-1" }} × {{ r.food.serving }}</td><td class="text-end">{{ r.calories }} kcal</td>
+        <td class="text-end">{% if can_edit %}<form method="post" class="no-print">{% csrf_token %}<input type="hidden" name="action" value="del"><input type="hidden" name="item" value="{{ r.pk }}"><button class="btn btn-sm btn-link text-muted p-0"><i class="bi bi-x-lg"></i></button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+  {% empty %}<div class="card p-4 text-muted">No food added yet.</div>{% endfor %}
+  {% if diet.notes %}<div class="card p-3 small">{{ diet.notes|linebreaksbr }}</div>{% endif %}</div>
+  {% if can_edit %}<div class="col-lg-4 no-print"><form method="post" class="card p-3">{% csrf_token %}<h6>Add food</h6>
+    <div class="row">{% for field in form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div>
+    <button class="btn btn-gym w-100">Add</button></form></div>{% endif %}
+</div>
+{% endblock %}

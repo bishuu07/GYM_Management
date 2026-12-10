@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Trainers & staff{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Trainers & staff</h1><p class="page-sub mb-0">Tap check-in / out for staff attendance.</p></div>
+  {% if user|has_role:"manager" %}<a href="{% url 'trainers:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add staff</a>{% endif %}
+</div>
+<div class="row g-3">{% for s in staff %}
+  <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 60 %}">
+    <div class="card card-hover h-100 overflow-hidden" style="{% if not s.is_active %}opacity:.5{% endif %}">
+      <div class="zoom-img" style="height:170px;background:var(--surface-strong)">{% if s.photo %}<img src="{{ s.photo.url }}" style="width:100%;height:100%;object-fit:cover" alt="">{% else %}<div class="h-100 d-grid display-1 text-muted" style="place-items:center"><i class="bi bi-person"></i></div>{% endif %}</div>
+      <div class="p-3">
+        <div class="d-flex justify-content-between align-items-start"><div><h5 class="mb-0"><a href="{% url 'trainers:detail' s.pk %}" class="text-body text-decoration-none">{{ s.name }}</a></h5>
+          <small class="text-muted">{{ s.get_role_display }}{% if s.specialization %} · {{ s.specialization }}{% endif %}</small></div>
+          {% if s.pk in present %}<span class="badge-status st-active">In</span>{% endif %}</div>
+        <div class="small text-muted mt-1"><i class="bi bi-telephone"></i> {{ s.phone }} · {{ s.get_shift_display }}</div>
+        <form method="post" action="{% url 'trainers:check' s.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-sm btn-outline-light w-100">{% if s.pk in present %}Check out{% else %}Check in{% endif %}</button></form>
+      </div>
+    </div>
+  </div>{% empty %}<p class="text-muted">No staff yet.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base_plain.html" %}
+{% block body %}
+<div class="auth-wrap"><div class="glass auth-card text-center animate__animated animate__headShake">
+  <i class="bi bi-pause-circle display-2 text-warning"></i>
+  <h1>Subscription paused</h1>
+  <p class="text-muted">{{ tenant.name }}'s software subscription {% if tenant.is_active %}expired on {{ tenant.paid_until }}{% else %}is suspended{% endif %}.
+  Your data is safe. Please contact the provider to renew.</p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% load gym_tags %}{% load static %}<script src="{% asset 'bootstrap_js' %}"></script>
+<script src="{% asset 'aos_js' %}"></script>
+<script src="{% asset 'sweetalert_js' %}"></script>
+<script src="{% asset 'countup_js' %}"></script>
+<script src="{% asset 'tilt_js' %}"></script>
+<script src="{% asset 'lottie_js' %}"></script>
+<script>window.GYM_STATIC = "{% get_static_prefix %}";</script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/bs-datepicker.js' %}"></script>
+<div id="django-messages" hidden>{% for message in messages %}<span data-msg="{{ message }}" data-level="{{ message.tags }}"></span>{% endfor %}</div>

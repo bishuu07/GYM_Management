@@ -1,0 +1,58 @@
+{% load gym_tags i18n %}
+<header class="app-topbar">
+  <button class="icon-btn" id="sidebarToggle" aria-label="Toggle menu"><i class="bi bi-chevron-double-left"></i></button>
+  <form class="d-none d-md-flex flex-grow-1" style="max-width:380px" action="{% url 'members:list' %}">
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input class="form-control" name="q" placeholder="{% trans 'Search member, phone, ID' %}">
+    </div>
+  </form>
+  <div class="ms-auto d-flex align-items-center gap-2">
+    {% if gym.feature_multi_branch and all_branches|length > 1 and user|has_role:"" %}
+    <form method="post" action="{% url 'branches:switch' %}">{% csrf_token %}
+      <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Branch">
+        <option value="all">{% trans "All branches" %}</option>
+        {% for b in all_branches %}<option value="{{ b.pk }}" {% if current_branch.pk == b.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% elif current_branch %}<span class="badge text-bg-dark d-none d-sm-inline">{{ current_branch.name }}</span>{% endif %}
+
+    <form action="{% url 'set_language' %}" method="post" class="d-none d-sm-block">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% get_current_language as LANG %}
+      <button class="icon-btn" name="language" value="{% if LANG == 'ne' %}en{% else %}ne{% endif %}" title="Language">
+        <small class="fw-semibold">{% if LANG == 'ne' %}EN{% else %}ने{% endif %}</small>
+      </button>
+    </form>
+    <button class="icon-btn" data-theme-toggle aria-label="Toggle light/dark"></button>
+
+    <div class="dropdown">
+      <button class="icon-btn" data-bs-toggle="dropdown" aria-label="Notifications">
+        <i class="bi bi-bell"></i>{% if unread_count %}<span class="bell-badge">{{ unread_count }}</span>{% endif %}
+      </button>
+      <div class="dropdown-menu dropdown-menu-end p-0" style="width:320px">
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom" style="border-color:var(--border)!important">
+          <b>{% trans "Notifications" %}</b>
+          <a href="{% url 'notifications:read_all' %}" class="small">{% trans "Mark all read" %}</a>
+        </div>
+        {% for n in unread_notifications %}
+          <a class="dropdown-item py-2 text-wrap" href="{% url 'notifications:open' n.pk %}">
+            <i class="bi bi-dot text-{{ n.level }}"></i>{{ n.title }}<br><small class="text-muted">{{ n.created_at|timesince }} ago</small>
+          </a>
+        {% empty %}<div class="p-3 text-muted small">{% trans "You're all caught up" %} 🎉</div>{% endfor %}
+        <a class="dropdown-item text-center small py-2" href="{% url 'notifications:list' %}">{% trans "View all" %}</a>
+      </div>
+    </div>
+
+    <div class="dropdown">
+      <button class="btn btn-outline-light btn-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+        <i class="bi bi-person-circle"></i><span class="d-none d-sm-inline">{{ user.get_short_name|default:user.username }}</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><span class="dropdown-item-text small text-muted">{{ user.get_role_display }}</span></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>{% trans "Change password" %}</a></li>
+        <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>{% trans "Logout" %}</button></form></li>
+      </ul>
+    </div>
+  </div>
+</header>

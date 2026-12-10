@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1" data-aos="fade-down">Reports</h1>
+<p class="page-sub">Filter by date (BS shown alongside AD) and export to Excel / PDF.</p>
+<div class="row g-3">
+  <div class="col-sm-6 col-lg-4" data-aos="fade-up"><a href="{% url 'payments:list' %}" class="card card-hover p-4 h-100 text-decoration-none d-block"><i class="bi bi-cash-coin fs-2 text-primary-gym"></i><h5 class="mt-2 text-body">Collection report</h5><p class="small text-muted mb-0">All payments by date & method</p></a></div>
+  <div class="col-sm-6 col-lg-4" data-aos="fade-up" data-aos-delay="50"><a href="{% url 'payments:dues' %}" class="card card-hover p-4 h-100 text-decoration-none d-block"><i class="bi bi-exclamation-diamond fs-2 text-warning"></i><h5 class="mt-2 text-body">Due report</h5><p class="small text-muted mb-0">Who owes how much</p></a></div>
+  {% for key, title in reports.items %}
+  <div class="col-sm-6 col-lg-4" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter 1 50 %}"><a href="{% url 'reports:report' key %}" class="card card-hover p-4 h-100 text-decoration-none d-block">
+    <i class="bi {% if key == 'expiry' %}bi-alarm text-danger{% elif key == 'attendance' %}bi-calendar-check text-info{% elif key == 'joins' %}bi-person-plus text-success{% elif key == 'left' %}bi-door-open text-muted{% elif key == 'trainers' %}bi-person-badge text-accent{% else %}bi-graph-up-arrow text-primary-gym{% endif %} fs-2"></i>
+    <h5 class="mt-2 text-body">{{ title }}</h5></a></div>
+  {% endfor %}
+  {% if gym.feature_expenses %}<div class="col-sm-6 col-lg-4" data-aos="fade-up"><a href="{% url 'expenses:list' %}" class="card card-hover p-4 h-100 text-decoration-none d-block"><i class="bi bi-receipt fs-2 text-danger"></i><h5 class="mt-2 text-body">Expense report</h5></a></div>{% endif %}
+  <div class="col-sm-6 col-lg-4" data-aos="fade-up"><a href="{% url 'attendance:list' %}" class="card card-hover p-4 h-100 text-decoration-none d-block"><i class="bi bi-clock fs-2 text-info"></i><h5 class="mt-2 text-body">Daily attendance & peak hours</h5></a></div>
+</div>
+{% endblock %}

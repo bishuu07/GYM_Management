@@ -1,0 +1,13 @@
+[Unit]
+Description=Gym management system (waitress)
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/srv/gym
+Environment=DJANGO_SETTINGS_MODULE=gym_core.settings.prod
+ExecStart=/srv/gym/venv/bin/waitress-serve --listen=127.0.0.1:8000 --threads=8 gym_core.wsgi:application
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

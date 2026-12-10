@@ -1,0 +1,21 @@
+{% extends "base_plain.html" %}{% load gym_tags %}
+{% block body %}
+<nav class="app-topbar flex-wrap">
+  <a href="{% url 'members:portal' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+    {% if gym.logo %}<img src="{{ gym.logo.url }}" style="height:34px" alt="">{% endif %}<span class="display-font fs-3 text-body">{{ gym.name }}</span></a>
+  <div class="d-flex gap-1 flex-wrap portal-nav">
+    {% with p=request.path %}
+    <a href="{% url 'members:portal' %}" class="btn btn-sm {% if p == '/members/portal/' %}btn-gym{% else %}btn-outline-light{% endif %}"><i class="bi bi-house"></i> Home</a>
+    {% if gym.feature_workouts or gym.feature_diet %}<a href="{% url 'members:portal_training' %}" class="btn btn-sm {% if 'training' in p %}btn-gym{% else %}btn-outline-light{% endif %}"><i class="bi bi-lightning-charge"></i> Training</a>{% endif %}
+    {% if gym.feature_classes %}<a href="{% url 'classes:portal' %}" class="btn btn-sm {% if '/classes/' in p %}btn-gym{% else %}btn-outline-light{% endif %}"><i class="bi bi-calendar-week"></i> Classes</a>{% endif %}
+    {% if gym.feature_challenges %}<a href="{% url 'challenges:portal' %}" class="btn btn-sm {% if '/challenges/' in p %}btn-gym{% else %}btn-outline-light{% endif %}"><i class="bi bi-trophy"></i> Challenges</a>{% endif %}
+    {% endwith %}
+  </div>
+  <div class="ms-auto d-flex gap-2">
+    <button class="icon-btn" data-theme-toggle aria-label="Theme"></button>
+    <a href="{% url 'accounts:password_change' %}" class="icon-btn" title="Change password"><i class="bi bi-key"></i></a>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="icon-btn" title="Logout"><i class="bi bi-box-arrow-right"></i></button></form>
+  </div>
+</nav>
+<main class="container py-4">{% block portal %}{% endblock %}</main>
+{% endblock %}

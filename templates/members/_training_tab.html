@@ -1,0 +1,49 @@
+{% load gym_tags %}
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="glass p-3 h-100">
+      <h6><i class="bi bi-lightning-charge text-primary-gym"></i> Workout</h6>
+      {% if member_workout %}
+        <a href="{% url 'workouts:plan' member_workout.plan.pk %}" class="fw-semibold">{{ member_workout.plan.name }}</a>
+        <div class="small text-muted">since {{ member_workout.start_date|bs }}</div>
+        {% if wod %}<div class="small mt-2">Today: <b>{{ wod.title }}</b></div>{% endif %}
+      {% else %}<p class="small text-muted mb-1">No workout assigned.</p>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="glass p-3 h-100">
+      <h6><i class="bi bi-egg-fried text-accent"></i> Diet</h6>
+      {% if member_diet %}
+        <a href="{% url 'workouts:diet' member_diet.diet.pk %}" class="fw-semibold">{{ member_diet.diet.name }}</a>
+        <div class="small text-muted">{% if member_diet.diet.target_calories %}{{ member_diet.diet.target_calories }} kcal · {% endif %}{% if member_diet.diet.target_protein %}{{ member_diet.diet.target_protein }} g protein{% endif %}</div>
+      {% else %}<p class="small text-muted mb-1">No diet assigned.</p>{% endif %}
+    </div>
+  </div>
+  {% if user|has_role:"manager,trainer" %}
+  <div class="col-md-7">
+    <form method="post" action="{% url 'workouts:assign' m.pk %}" class="glass p-3">{% csrf_token %}
+      <h6>Assign from templates</h6>
+      <div class="row g-2">
+        {% if gym.feature_workouts %}<div class="col-12"><select name="plan" class="form-select form-select-sm"><option value="">— workout plan —</option>{% for p in workout_templates %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}</select></div>{% endif %}
+        {% if gym.feature_diet %}<div class="col-12"><select name="diet" class="form-select form-select-sm"><option value="">— diet plan —</option>{% for d in diet_templates %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>{% endif %}
+      </div>
+      <button class="btn btn-sm btn-outline-light mt-2">Assign</button>
+    </form>
+  </div>
+  <div class="col-md-5">
+    <form method="post" action="{% url 'workouts:suggest' m.pk %}" class="glass p-3 h-100" data-confirm="Create and assign a personalised workout + diet for {{ m.full_name }}?">{% csrf_token %}
+      <h6><i class="bi bi-stars text-accent"></i> Smart suggestion</h6>
+      <p class="small text-muted mb-2" id="sugPreview">Builds a plan from goal, BMI, age & attendance.</p>
+      <button class="btn btn-sm btn-gym"><i class="bi bi-magic"></i> Suggest & assign</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const el = document.getElementById("sugPreview"); if (!el) return;
+  fetch("{% url 'workouts:preview' m.pk %}").then(r => r.json()).then(p => {
+    el.innerHTML = `BMI <b>${p.bmi}</b> · goal <b>${p.goal.replace("_", " ")}</b> · ${p.level}<br>≈ <b>${p.calories}</b> kcal & <b>${p.protein} g</b> protein/day` + (p.measured ? "" : "<br><span class='text-warning'>No measurement yet - using defaults</span>");
+  }).catch(() => {});
+});
+</script>

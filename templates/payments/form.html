@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a href="{% url 'members:detail' m.pk %}" class="small text-muted"><i class="bi bi-arrow-left"></i> {{ m.full_name }}</a>
+<h1 class="page-title mb-3" data-aos="fade-down">{{ title }}</h1>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up"><div class="card p-4">
+    <form method="post" novalidate {% if refund %}data-confirm="Record this refund?"{% endif %}>{% csrf_token %}
+      <div class="row">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+      <button class="btn btn-gym px-4">{% if refund %}<i class="bi bi-arrow-counterclockwise"></i> Record refund{% else %}<i class="bi bi-check2-circle"></i> Save & print receipt{% endif %}</button>
+    </form>
+  </div></div>
+  <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><div class="card p-4">
+    <div class="d-flex gap-3 align-items-center mb-3">
+      {% if m.photo %}<img src="{{ m.photo.url }}" class="avatar" style="width:56px;height:56px" alt="">{% else %}<span class="avatar" style="width:56px;height:56px">{{ m.full_name|first }}</span>{% endif %}
+      <div><b>{{ m.full_name }}</b><div class="small text-muted">{{ m.member_id }} · {{ m.phone }}</div></div>
+    </div>
+    <div class="small text-muted">Total due</div><div class="display-font fs-1 text-warning">{{ m.total_due|money }}</div>
+    {% if gym.payment_qr and not refund %}<hr><div class="small text-muted mb-2">Scan-to-pay (Fonepay / eSewa)</div><img src="{{ gym.payment_qr.url }}" class="img-fluid rounded" style="max-width:200px" alt="Payment QR">{% endif %}
+  </div></div>
+</div>
+{% endblock %}

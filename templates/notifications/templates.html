@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Message templates{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">SMS / email templates</h1>
+  <p class="page-sub mb-0">Placeholders: <code>{name}</code> <code>{gym}</code> <code>{expiry}</code> <code>{amount}</code> <code>{days}</code> <code>{member_id}</code>.
+    SMS goes out only when the SMS feature is on and a Sparrow SMS token is set in <code>.env</code>.</p></div>
+  <div class="d-flex gap-2"><a href="{% url 'notifications:festivals' %}" class="btn btn-outline-light"><i class="bi bi-balloon"></i> Festival calendar</a>
+  <a href="{% url 'notifications:log' %}" class="btn btn-outline-light">Sent messages log</a></div>
+</div>
+<div class="row g-3">{% for t in templates %}
+  <div class="col-md-6" data-aos="fade-up"><div class="card card-hover p-3 h-100">
+    <div class="d-flex justify-content-between"><b>{{ t.get_key_display }}</b>
+      <span class="small">{% if t.send_sms %}<i class="bi bi-phone"></i>{% endif %} {% if t.send_email %}<i class="bi bi-envelope"></i>{% endif %} {% if t.send_whatsapp %}<i class="bi bi-whatsapp text-success"></i>{% endif %} {% if not t.is_active %}<span class="badge-status st-left">off</span>{% endif %}</span></div>
+    <p class="small text-muted mb-0 mt-2">{{ t.text }}</p>
+    <a href="{% url 'notifications:template_edit' t.pk %}" class="stretched-link"></a>
+  </div></div>{% endfor %}
+</div>
+<div class="card p-3 mt-3 small text-muted">Automatic sending runs daily via <code>python manage.py run_daily</code> (schedule it in Windows Task Scheduler / cron): expiry reminders (7, 3, 0 days), BS birthday wishes, "we miss you" after 7 days absent. Welcome and payment messages are sent instantly.</div>
+{% endblock %}

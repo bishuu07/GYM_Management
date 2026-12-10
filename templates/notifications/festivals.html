@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Festival calendar{% endblock %}
+{% block content %}
+<a href="{% url 'notifications:templates' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Templates</a>
+<h1 class="page-title mb-1" data-aos="fade-down">Festival calendar</h1>
+<p class="page-sub">Dashain, Tihar, Holi, Teej, Chhath, Lhosar, Nepali New Year (Baisakh 1)… Greetings go out automatically on the day, with an optional offer coupon.</p>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up"><div class="card"><div class="card-header">Upcoming</div><div class="table-responsive"><table class="table">
+    {% for f in upcoming %}<tr><td><b>{{ f.name }}</b><br><small class="text-muted">{{ f.greeting|default:"(default greeting template)"|truncatechars:70 }}</small></td>
+      <td>{{ f.date|gdate }}</td><td>{% if f.offer_percent %}<span class="badge text-bg-warning">{{ f.offer_percent }}% offer</span>{% endif %}</td>
+      <td><form method="post" data-confirm="Remove {{ f.name }}?">{% csrf_token %}<button name="delete" value="{{ f.pk }}" class="btn btn-sm btn-link text-muted"><i class="bi bi-trash"></i></button></form></td></tr>
+    {% empty %}<tr><td class="text-muted">No festivals added yet.</td></tr>{% endfor %}</table></div></div>
+    {% if past %}<div class="card mt-3"><div class="card-header">Past</div><ul class="list-group list-group-flush">{% for f in past %}<li class="list-group-item small">{{ f.name }} · {{ f.date|bs }} {% if f.sent %}<span class="text-success">sent ✓</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+  <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><form method="post" class="card p-3">{% csrf_token %}<h6>Add festival</h6>
+    <div class="row">{% for field in form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div>
+    <button class="btn btn-gym">Add</button></form></div>
+</div>
+{% endblock %}

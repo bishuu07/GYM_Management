@@ -1,0 +1,12 @@
+{% extends "base_plain.html" %}
+{% block title %}Start your gym{% endblock %}
+{% block body %}
+<canvas class="particles" aria-hidden="true"></canvas>
+<div class="auth-wrap"><div class="glass p-4 p-md-5 w-100 animate__animated animate__fadeInUp" style="max-width:620px">
+  <div class="section-kicker">Gym software for Nepal</div>
+  <h1 style="font-size:2.6rem">Start your free {{ trial }}-day trial</h1>
+  <p class="text-muted small">Then Rs. {{ fee|floatformat:0 }}/month. Your own address, your own data, members, payments, attendance, website - everything.</p>
+  <form method="post" novalidate>{% csrf_token %}<div class="row">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+    <button class="btn btn-gym w-100 btn-lg">Create my gym <i class="bi bi-rocket-takeoff"></i></button></form>
+</div></div>
+{% endblock %}

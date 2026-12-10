@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><a href="{% url 'reports:index' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Reports</a>
+    <h1 class="page-title">{{ title }}</h1><p class="page-sub mb-0">{{ start|gdate }} → {{ end|gdate }} · {{ rows|length }} rows</p></div>
+  {% include "partials/export.html" %}
+</div>
+<form class="card p-3 mb-3" data-aos="fade-up"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label">From</label><input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control"></div>
+  <div class="col-6 col-md-3"><label class="form-label">To</label><input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control"></div>
+  <div class="col-md-2"><button class="btn btn-gym w-100"><i class="bi bi-funnel"></i> Apply</button></div>
+  {% if kind == 'profit' %}<div class="col-md-4 d-flex gap-2"><a href="?fy=current" class="btn btn-outline-light btn-sm">FY {{ fy_label }}</a><a href="?fy=last" class="btn btn-outline-light btn-sm">Last FY</a></div>{% endif %}
+</div></form>
+{% if chart_json %}<div class="card p-3 mb-3" data-aos="fade-up"><canvas id="plChart" height="90"></canvas></div>{{ chart_json|json_script:"plData" }}{% endif %}
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-hover table-sm">
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr class="{% if forloop.last and kind == 'profit' %}fw-bold{% endif %}">{% for c in r %}<td>{% if kind == 'profit' and forloop.counter > 3 %}{{ c|money }}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No data for this period.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
+{% block js %}{% if chart_json %}
+<script>
+const d = JSON.parse(JSON.parse(document.getElementById("plData").textContent));
+new Chart(document.getElementById("plChart"), { type: "bar", data: { labels: d.labels, datasets: [
+  { label: "Income", data: d.income, backgroundColor: GYM.getVar("--accent") + "cc", borderRadius: 6 },
+  { label: "Expense", data: d.expense, backgroundColor: GYM.getVar("--primary") + "cc", borderRadius: 6 }] }, options: { scales: { y: { beginAtZero: true } } } });
+</script>{% endif %}
+{% endblock %}

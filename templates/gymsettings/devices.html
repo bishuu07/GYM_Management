@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Biometric devices{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1" data-aos="fade-down">Biometric devices</h1>
+<p class="page-sub">ZKTeco fingerprint / face machines on the gym Wi-Fi/LAN. {{ enrolled }} members have a device user ID.</p>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up"><div class="card"><div class="table-responsive"><table class="table">
+    <thead><tr><th>Device</th><th>Address</th><th>Last sync</th><th></th></tr></thead>
+    <tbody>{% for d in devices %}<tr><td><b>{{ d.name }}</b><br><small class="text-muted">{{ d.branch }}{% if not d.is_active %} · off{% endif %}</small></td>
+      <td>{{ d.ip }}:{{ d.port }}</td><td class="small">{{ d.last_sync|date:"Y-m-d H:i"|default:"never" }}<br><span class="text-muted">{{ d.last_result }}</span></td>
+      <td><form method="post">{% csrf_token %}<button name="sync" value="{{ d.pk }}" class="btn btn-sm btn-gym"><i class="bi bi-arrow-repeat"></i> Sync</button></form></td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No devices yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card p-3 mt-3 small text-muted"><b class="text-body">How it works</b><ol class="mb-0">
+      <li>Enrol the member's finger on the device with a numeric User ID (e.g. 15).</li>
+      <li>Open the member → Edit → set <b>Biometric device user ID</b> = 15.</li>
+      <li>Click Sync, or schedule <code>python manage.py sync_biometric</code> every 5-15 minutes in Task Scheduler.</li>
+      <li>First punch of the day = check-in, a later punch = check-out. Expired members' punches are still recorded (the door is controlled by the device).</li></ol></div>
+  </div>
+  <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><form method="post" class="card p-3">{% csrf_token %}<h6>Add device</h6>
+    <div class="row">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div><button class="btn btn-gym">Add</button></form></div>
+</div>
+{% endblock %}

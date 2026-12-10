@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load gym_tags widget_tweaks %}
+{% block title %}{{ plan.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><a href="{% url 'workouts:index' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Workouts</a>
+    <h1 class="page-title">{{ plan.name }}</h1>
+    <p class="page-sub mb-0">{{ plan.get_goal_display }} · {{ plan.get_level_display }}{% if plan.generated %} · <span class="text-accent"><i class="bi bi-stars"></i> smart suggestion</span>{% endif %}</p></div>
+  <div class="d-flex gap-2 no-print">
+    <button onclick="print()" class="btn btn-outline-light"><i class="bi bi-printer"></i> Print</button>
+    {% if can_edit %}<a href="{% url 'workouts:plan_copy' plan.pk %}" class="btn btn-outline-light"><i class="bi bi-copy"></i> Copy as template</a>
+    <a href="{% url 'workouts:plan_edit' plan.pk %}" class="btn btn-outline-light"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+  </div>
+</div>
+{% if plan.description %}<div class="card p-3 mb-3 small">{{ plan.description }}</div>{% endif %}
+<div class="row g-3">
+  {% for day in plan.days.all %}
+  <div class="col-lg-6" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 60 %}">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-lightning-charge text-primary-gym"></i> {{ day.title }}</span>
+        {% if can_edit %}<form method="post" class="no-print" data-confirm="Delete this day?">{% csrf_token %}<input type="hidden" name="action" value="del_day"><input type="hidden" name="day" value="{{ day.pk }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form>{% endif %}</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Exercise</th><th>Sets</th><th>Reps</th><th>Rest</th><th></th></tr></thead>
+        <tbody>{% for it in day.items.all %}<tr>
+          <td>{{ it.exercise.name }}<div class="small text-muted">{{ it.exercise.muscle_group }}{% if it.notes %} · {{ it.notes }}{% endif %}</div></td>
+          <td>{{ it.sets }}</td><td>{{ it.reps }}</td><td>{{ it.rest_seconds }}s</td>
+          <td>{% if can_edit %}<form method="post" class="no-print">{% csrf_token %}<input type="hidden" name="action" value="del_item"><input type="hidden" name="item" value="{{ it.pk }}"><button class="btn btn-sm btn-link text-muted p-0"><i class="bi bi-x-lg"></i></button></form>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted small">No exercises yet.</td></tr>{% endfor %}</tbody>
+      </table>
+      {% if can_edit %}
+      <form method="post" class="p-2 border-top no-print" style="border-color:var(--border)!important">{% csrf_token %}
+        <input type="hidden" name="action" value="add_item"><input type="hidden" name="day" value="{{ day.pk }}">
+        <div class="row g-1">
+          <div class="col-12 col-md-5"><select name="exercise" class="form-select form-select-sm" required>{% for e in exercises %}<option value="{{ e.pk }}">{{ e.name }} ({{ e.muscle_group }})</option>{% endfor %}</select></div>
+          <div class="col-3 col-md-1"><input name="sets" type="number" value="3" min="1" class="form-control form-control-sm" title="Sets"></div>
+          <div class="col-4 col-md-2"><input name="reps" value="10-12" class="form-control form-control-sm" title="Reps"></div>
+          <div class="col-3 col-md-2"><input name="rest_seconds" type="number" value="60" class="form-control form-control-sm" title="Rest (s)"></div>
+          <input type="hidden" name="notes" value="">
+          <div class="col-2 col-md-2"><button class="btn btn-sm btn-gym w-100"><i class="bi bi-plus"></i></button></div>
+        </div></form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if can_edit %}
+  <div class="col-lg-6 no-print"><form method="post" class="card p-4 h-100 d-flex justify-content-center">{% csrf_token %}<input type="hidden" name="action" value="add_day">
+    <label class="form-label">Add a day</label>
+    <div class="input-group"><input name="title" class="form-control" placeholder="Day {{ plan.days.count|add:1 }} - Push / Legs / Cardio" required><button class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add day</button></div>
+  </form></div>
+  {% endif %}
+</div>
+{% if members %}<div class="card p-3 mt-3 small"><b>Assigned to:</b> {% for a in members %}<a href="{% url 'members:detail' a.member_id %}">{{ a.member.full_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+{% endblock %}

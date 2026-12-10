@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}{{ c.name }} roster{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><a href="{% url 'classes:timetable' %}?week={{ d|date:'Y-m-d' }}" class="small text-muted"><i class="bi bi-arrow-left"></i> Timetable</a>
+    <h1 class="page-title">{{ c.name }}</h1>
+    <p class="page-sub mb-0">{{ d|gdate }} · {{ c.start_time|time:"H:i" }}-{{ c.end_time|time:"H:i" }}{% if c.trainer %} · {{ c.trainer }}{% endif %}{% if c.room %} · {{ c.room }}{% endif %}</p></div>
+  <div class="ring" data-ring="{{ booked }}" data-total="{{ c.capacity }}" data-size="110" data-label="{{ booked }}/{{ c.capacity }}" data-caption="booked"></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8" data-aos="fade-up"><div class="card"><div class="table-responsive"><table class="table">
+    <thead><tr><th>#</th><th>Member</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>{% for b in bookings %}<tr>
+      <td class="text-muted">{{ forloop.counter }}</td>
+      <td><a href="{% url 'members:detail' b.member_id %}">{{ b.member.full_name }}</a> <small class="text-muted">{{ b.member.phone }}</small></td>
+      <td><span class="badge-status {% if b.status == 'booked' %}st-active{% elif b.status == 'waitlist' %}st-pending{% elif b.status == 'attended' %}st-frozen{% else %}st-left{% endif %}">{{ b.get_status_display }}{% if b.waitlist_position %} #{{ b.waitlist_position }}{% endif %}</span></td>
+      <td class="text-end text-nowrap">{% if b.status == 'booked' or b.status == 'waitlist' %}
+        <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="booking" value="{{ b.pk }}">
+          {% if b.status == 'booked' %}<button name="action" value="attended" class="btn btn-sm btn-outline-light" title="Attended"><i class="bi bi-check2"></i></button>
+          <button name="action" value="no_show" class="btn btn-sm btn-outline-light" title="No-show"><i class="bi bi-person-x"></i></button>{% endif %}
+          <button name="action" value="cancel" class="btn btn-sm btn-outline-light text-danger" title="Cancel"><i class="bi bi-x-lg"></i></button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No bookings yet.</td></tr>{% endfor %}</tbody>
+  </table></div></div></div>
+  <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100"><form method="post" class="card p-3">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <h6>Book a member</h6>
+    <select name="member" class="form-select mb-2">{% for m in members %}<option value="{{ m.pk }}">{{ m.full_name }} ({{ m.member_id }})</option>{% endfor %}</select>
+    <button class="btn btn-gym w-100">{% if left %}Book ({{ left }} left){% else %}Add to waitlist{% endif %}</button>
+    <small class="text-muted mt-2">When someone cancels, the first person on the waitlist is moved in automatically and notified.</small>
+  </form></div>
+</div>
+{% endblock %}

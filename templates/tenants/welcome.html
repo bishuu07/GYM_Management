@@ -1,0 +1,9 @@
+{% extends "base_plain.html" %}
+{% block body %}
+<div class="auth-wrap"><div class="glass auth-card text-center animate__animated animate__zoomIn" style="max-width:520px">
+  <div data-lottie="success" style="height:140px"></div>
+  <h1>{{ t.name }} is ready!</h1>
+  <p class="text-muted">Trial active until {{ t.paid_until }}. Log in with the username and password you chose.</p>
+  <a href="{{ url }}accounts/login/" class="btn btn-gym btn-lg">Open {{ url }}</a>
+</div></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Branches{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4" data-aos="fade-down">
+  <h1 class="page-title">Branches</h1>
+  <a href="{% url 'branches:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add branch</a>
+</div>
+<div class="row g-3">{% for b in branches %}
+  <div class="col-md-4" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 80 %}">
+    <div class="card card-hover p-4 h-100">
+      <div class="d-flex justify-content-between"><h4 class="mb-1">{{ b.name }}</h4><span class="badge text-bg-dark">{{ b.code }}</span></div>
+      <p class="text-muted small mb-2">{{ b.address }}<br>{{ b.phone }}</p>
+      <div class="small">{{ b.members.count }} members · {% if b.is_active %}<span class="text-success">active</span>{% else %}inactive{% endif %}</div>
+      <a href="{% url 'branches:edit' b.pk %}" class="stretched-link"></a>
+    </div>
+  </div>{% endfor %}
+</div>
+{% endblock %}

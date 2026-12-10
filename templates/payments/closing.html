@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Daily closing{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Daily cash closing</h1><p class="page-sub mb-0">{{ day|gdate }}</p></div>
+  <div class="d-flex gap-2 no-print">
+    <a href="?date={{ prev|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-left"></i></a>
+    <form><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></form>
+    <a href="?date={{ next|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-right"></i></a>
+    <button onclick="print()" class="btn btn-gym"><i class="bi bi-printer"></i> Print</button>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-3" data-aos="fade-up"><div class="card stat-card"><div class="stat-label">Total collection</div><div class="stat-value">{{ total|money }}</div>{% if walkin %}<small class="text-muted">+ {{ walkin|money }} walk-in shop sales</small>{% endif %}</div></div>
+  <div class="col-md-3" data-aos="fade-up" data-aos-delay="80"><div class="card stat-card"><div class="stat-label">Cash in hand</div><div class="stat-value text-accent">{{ cash|money }}</div></div></div>
+  <div class="col-md-3" data-aos="fade-up" data-aos-delay="160"><div class="card stat-card"><div class="stat-label">Expenses today</div><div class="stat-value text-danger">{{ expenses|money }}</div></div></div>
+  <div class="col-md-3" data-aos="fade-up" data-aos-delay="240"><div class="card stat-card"><div class="stat-label">Transactions</div><div class="stat-value text-primary-gym">{{ payments|length }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-5" data-aos="fade-up"><div class="card"><div class="card-header">By method</div><table class="table">
+    {% for x in methods %}<tr><td>{{ x.name }}</td><td class="text-muted">{{ x.n }} txn</td><td class="text-end">{{ x.net|money }}</td></tr>{% empty %}<tr><td class="text-muted">No transactions.</td></tr>{% endfor %}</table></div>
+    <div class="card mt-3"><div class="card-header">By staff</div><table class="table">
+    {% for u in by_user %}<tr><td>{{ u.received_by__username|default:"Online" }}</td><td class="text-end">{{ u.total|default:0|money }}</td></tr>{% endfor %}</table></div>
+    <div class="card p-3 mt-3 small">Handed over by: ________________ &nbsp; Received by: ________________</div>
+  </div>
+  <div class="col-md-7" data-aos="fade-up"><div class="card"><div class="card-header">Transactions</div><div class="table-responsive"><table class="table table-sm">
+    {% for p in payments %}<tr><td>{{ p.invoice_no }}</td><td>{{ p.member.full_name }}</td><td>{{ p.get_method_display }}</td><td class="text-end {% if p.kind == 'refund' %}text-danger{% endif %}">{% if p.kind == 'refund' %}-{% endif %}{{ p.amount|money }}</td></tr>{% endfor %}
+  </table></div></div></div>
+</div>
+{% endblock %}

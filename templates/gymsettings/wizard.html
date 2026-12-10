@@ -1,0 +1,36 @@
+{% extends "base_plain.html" %}
+{% block title %}Setup{% endblock %}
+{% block body %}
+<canvas class="particles" aria-hidden="true"></canvas>
+<div class="auth-wrap">
+  <div class="glass p-4 p-md-5 w-100 animate__animated animate__fadeInUp" style="max-width:760px">
+    <div class="text-center mb-4">
+      <div class="section-kicker">First-time setup</div>
+      <h1 class="mb-0" style="font-size:2.6rem">Let's set up your gym</h1>
+      <p class="text-muted small">Works for any gym - local gym, CrossFit box, yoga studio or multi-branch.</p>
+    </div>
+    <div class="stepper">
+      <div class="bar" style="width:{{ progress }}%"></div>
+      {% for s in steps %}
+      <div class="step {% if forloop.counter < step %}done{% elif forloop.counter == step %}current{% endif %}">
+        <div class="dot">{% if forloop.counter < step %}<i class="bi bi-check-lg"></i>{% else %}{{ forloop.counter }}{% endif %}</div>{{ s }}
+      </div>
+      {% endfor %}
+    </div>
+    <form method="post" enctype="multipart/form-data" novalidate class="animate__animated animate__fadeIn">{% csrf_token %}
+      {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+      {% if step == 3 %}<h5 class="mb-3"><i class="bi bi-geo-alt text-primary-gym"></i> Your (first) branch</h5>{% endif %}
+      {% if step == 4 %}<h5 class="mb-3"><i class="bi bi-shield-lock text-primary-gym"></i> Owner / super admin login</h5>{% endif %}
+      <div class="row">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div>
+      {% if plan_form %}
+        <h5 class="mb-3 mt-2"><i class="bi bi-tags text-primary-gym"></i> First membership plan <small class="text-muted">(add more later)</small></h5>
+        <div class="row">{% for field in plan_form %}{% include "partials/field.html" %}{% endfor %}</div>
+      {% endif %}
+      <div class="d-flex justify-content-between mt-2">
+        {% if step > 1 %}<a href="?back=1" class="btn btn-outline-light"><i class="bi bi-arrow-left"></i> Back</a>{% else %}<span></span>{% endif %}
+        <button class="btn btn-gym px-4">{% if step == 4 %}Finish <i class="bi bi-rocket-takeoff"></i>{% else %}Next <i class="bi bi-arrow-right"></i>{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

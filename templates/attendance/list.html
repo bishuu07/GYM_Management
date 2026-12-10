@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Attendance</h1><p class="page-sub mb-0">{{ day|gdate }} · {{ page.paginator.count }} visits · {{ inside }} still inside</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="?date={{ prev|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-left"></i></a>
+    <form><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></form>
+    <a href="?date={{ next|date:'Y-m-d' }}" class="btn btn-outline-light"><i class="bi bi-chevron-right"></i></a>
+    {% include "partials/export.html" %}
+    {% if inside %}<form method="post" action="{% url 'attendance:checkout_all' %}" data-confirm="Check out everyone still inside?">{% csrf_token %}<button class="btn btn-outline-light">Check out all</button></form>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up"><div class="card"><div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Member</th><th>In</th><th>Out</th><th>Duration</th><th>Method</th></tr></thead>
+    <tbody>{% for a in page %}
+      <tr><td><a href="{% url 'members:detail' a.member_id %}">{{ a.member.full_name }}</a></td><td>{{ a.check_in|time:"H:i" }}</td>
+        <td>{% if a.check_out %}{{ a.check_out|time:"H:i" }}{% else %}<span class="text-success">● inside</span>{% endif %}</td>
+        <td>{% if a.duration_minutes is not None %}{{ a.duration_minutes }} min{% endif %}</td><td class="small text-muted">{{ a.get_method_display }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No visits on this day.</td></tr>{% endfor %}</tbody>
+  </table></div></div>{% with querystring=querystring %}{% include "partials/pagination.html" %}{% endwith %}</div>
+  <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><div class="card p-3">
+    <h6>Peak hours (last 30 days)</h6><canvas id="peak" height="220"></canvas>
+  </div></div>
+</div>
+{{ peak_json|json_script:"peakData" }}
+{% endblock %}
+{% block js %}
+<script>
+const pk = JSON.parse(JSON.parse(document.getElementById("peakData").textContent));
+const max = Math.max(...pk.data, 1);
+new Chart(document.getElementById("peak"), { type: "bar", data: { labels: pk.labels, datasets: [{ data: pk.data, borderRadius: 6,
+  backgroundColor: pk.data.map(v => v === max ? GYM.getVar("--primary") : GYM.getVar("--secondary") + "88") }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+</script>
+{% endblock %}

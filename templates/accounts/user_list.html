@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Users & roles{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Users & roles</h1><p class="page-sub mb-0">Staff logins. Members get portal logins from their profile.</p></div>
+  <a href="{% url 'accounts:user_create' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add user</a>
+</div>
+<div class="card" data-aos="fade-up"><div class="table-responsive"><table class="table table-hover">
+  <thead><tr><th>Username</th><th>Name</th><th>Phone</th><th>Role</th><th>Branch</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr><td>{{ u.username }}</td><td>{{ u.get_full_name }}</td><td>{{ u.phone }}</td><td>{{ u.get_role_display }}</td>
+      <td>{{ u.branch|default:"All" }}</td><td>{% if u.is_active %}<span class="badge-status st-active">Active</span>{% else %}<span class="badge-status st-left">Disabled</span>{% endif %}</td>
+      <td class="text-end"><a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-light"><i class="bi bi-pencil"></i></a></td></tr>
+  {% endfor %}</tbody>
+</table></div></div>
+<div class="card p-3 mt-3 small text-muted">
+  <b class="text-body">Role permissions:</b> Owner - everything · Branch Manager - all except settings/users/backup · Receptionist - members, check-in, payments, inquiries ·
+  Accountant - payments, dues, expenses, reports · Trainer - members (view), check-in, attendance · Member - own portal only.
+</div>
+{% endblock %}

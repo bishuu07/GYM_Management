@@ -1,0 +1,22 @@
+{% load static gym_tags i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="dark">
+<head>
+  {% include "partials/head.html" %}
+  <title>{% block title %}Dashboard{% endblock %} | {{ gym.name }}</title>
+  {% block css %}{% endblock %}
+</head>
+<body>
+<div id="pageLoader"><div data-lottie="dumbbell" style="width:140px;height:140px"></div></div>
+{% include "partials/sidebar.html" %}
+<div class="app-main">
+  {% include "partials/topbar.html" %}
+  <main class="app-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% include "partials/scripts.html" %}
+<script src="{% asset 'chart_js' %}"></script>
+<script>GYM.chartDefaults && GYM.chartDefaults();</script>
+{% block js %}{% endblock %}
+</body>
+</html>

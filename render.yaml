@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: gym-management
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && waitress-serve --listen=0.0.0.0:$PORT gym_core.wsgi:application
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: gym_core.settings.prod
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: HTTPS
+        value: "True"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: DB_PATH
+        value: /opt/render/project/src/data/db.sqlite3
+      - key: MEDIA_ROOT
+        value: /opt/render/project/src/data/media
+      - key: PYTHON_VERSION
+        value: "3.12.4"
+    disk:
+      name: gym-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

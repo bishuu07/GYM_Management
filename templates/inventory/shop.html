@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Shop{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Shop</h1><p class="page-sub mb-0">Supplements, drinks, shakes & merchandise</p></div>
+  {% if user|has_role:"manager" %}<a href="{% url 'inventory:product_add' %}" class="btn btn-outline-light"><i class="bi bi-plus-lg"></i> Product</a>{% endif %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-label">Sales today</div><div class="stat-value">{{ today_total|money }}</div></div></div>
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-label">Sales this month</div><div class="stat-value">{{ month_total|money }}</div></div></div>
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-label">Gross profit this month</div><div class="stat-value text-accent">{{ month_profit|money }}</div></div></div>
+</div>
+{% if low %}<div class="card p-3 mb-3 d-block" style="border-color:#ef4444!important"><b class="text-danger"><i class="bi bi-box-seam"></i> Low stock:</b>
+  {% for p in low %}<span class="badge text-bg-danger ms-1">{{ p.name }} ({{ p.stock }})</span>{% endfor %}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-4" data-aos="fade-right"><form method="post" action="{% url 'inventory:sell' %}" class="card p-3">{% csrf_token %}
+    <h5><i class="bi bi-cart text-primary-gym"></i> New sale</h5>
+    <label class="form-label">Product</label>
+    <select name="product" id="sp" class="form-select mb-2" required>{% for p in products %}<option value="{{ p.pk }}" data-price="{{ p.price|stringformat:'s' }}" {% if p.stock <= 0 %}disabled{% endif %}>{{ p.name }} - {{ p.price|money }} ({{ p.stock }} left)</option>{% endfor %}</select>
+    <label class="form-label">Quantity</label><input name="quantity" id="sq" type="number" min="1" value="1" class="form-control mb-2">
+    <label class="form-label">Member <small>(leave empty for walk-in)</small></label>
+    <select name="member" id="sm" class="form-select mb-2"><option value="">Walk-in customer</option>{% for m in members %}<option value="{{ m.pk }}">{{ m.full_name }} ({{ m.member_id }})</option>{% endfor %}</select>
+    <div class="d-flex gap-3 mb-2" id="payOpts">
+      <div class="form-check"><input class="form-check-input" type="radio" name="pay" value="now" id="pn" checked><label class="form-check-label" for="pn">Paid now</label></div>
+      <div class="form-check"><input class="form-check-input" type="radio" name="pay" value="bill" id="pb"><label class="form-check-label" for="pb">Add to member's bill</label></div>
+    </div>
+    <select name="method" class="form-select mb-2">{% for v, l in methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+    <div class="display-font fs-2 text-primary-gym mb-2" id="stotal"></div>
+    <button class="btn btn-gym w-100">Sell</button>
+  </form></div>
+  <div class="col-lg-8">
+    <div class="row g-3 mb-3">{% for p in products %}
+      <div class="col-6 col-md-4" data-aos="zoom-in"><div class="card card-hover h-100 overflow-hidden">
+        {% if p.photo %}<div class="zoom-img" style="height:110px"><img src="{{ p.photo.url }}" style="width:100%;height:100%;object-fit:cover" alt=""></div>{% endif %}
+        <div class="p-3"><div class="d-flex justify-content-between"><b class="small">{{ p.name }}</b>{% if user|has_role:"manager" %}<a href="{% url 'inventory:product_edit' p.pk %}"><i class="bi bi-pencil small"></i></a>{% endif %}</div>
+          <div class="text-primary-gym fw-semibold">{{ p.price|money }}</div>
+          <small class="{% if p.is_low %}text-danger{% else %}text-muted{% endif %}">Stock {{ p.stock }}</small>
+          {% if user|has_role:"manager" %}<form method="post" action="{% url 'inventory:restock' p.pk %}" class="d-flex gap-1 mt-2">{% csrf_token %}
+            <input name="quantity" type="number" class="form-control form-control-sm" placeholder="+qty"><input type="hidden" name="as_expense" value="1">
+            <button class="btn btn-sm btn-outline-light" title="Add stock (recorded as expense)"><i class="bi bi-box-arrow-in-down"></i></button></form>{% endif %}
+        </div></div></div>
+    {% empty %}<div class="col-12"><div class="card p-4 text-center text-muted"><div data-lottie="empty" style="height:110px"></div>No products yet.</div></div>{% endfor %}</div>
+    <div class="card"><div class="card-header">Recent sales</div><div class="table-responsive"><table class="table table-sm">
+      {% for s in sales %}<tr><td class="small">{{ s.date|bs }}</td><td>{{ s.quantity }} × {{ s.product.name }}</td><td class="small">{{ s.member.full_name|default:"Walk-in" }}{% if not s.paid_now %} <span class="badge text-bg-warning">on bill</span>{% endif %}</td>
+        <td class="text-end">{{ s.total|money }}</td>
+        <td>{% if user|has_role:"manager" %}<form method="post" action="{% url 'inventory:void_sale' s.pk %}" data-confirm="Void this sale and return stock?">{% csrf_token %}<button class="btn btn-sm btn-link text-muted p-0"><i class="bi bi-x-circle"></i></button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td class="text-muted">No sales yet.</td></tr>{% endfor %}</table></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block js %}<script>
+const sp = document.getElementById("sp"), sq = document.getElementById("sq"), sm = document.getElementById("sm");
+function tot() { const o = sp.selectedOptions[0]; if (!o) return; document.getElementById("stotal").textContent = "{{ gym.currency_symbol }} " + (parseFloat(o.dataset.price) * (+sq.value || 1)).toLocaleString("en-IN");
+  document.getElementById("pb").disabled = !sm.value; if (!sm.value) document.getElementById("pn").checked = true; }
+[sp, sq, sm].forEach(e => e.addEventListener("input", tot)); tot();
+</script>{% endblock %}

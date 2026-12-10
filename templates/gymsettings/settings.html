@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Gym settings{% endblock %}
+{% block content %}
+<div class="mb-4" data-aos="fade-down">
+  <h1 class="page-title">Gym settings</h1>
+  <p class="page-sub mb-0">Branding, rules and feature switches. Turn features off to hide their menus.</p>
+</div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <ul class="nav nav-tabs mb-3" role="tablist">
+    {% for title, fields in form.sections %}
+    <li class="nav-item"><button type="button" class="nav-link {% if forloop.first %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#sec{{ forloop.counter }}">{{ title }}</button></li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content">
+    {% for title, fields in form.sections %}
+    <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" id="sec{{ forloop.counter }}">
+      <div class="card p-4"><div class="row">{% for field in fields %}{% include "partials/field.html" %}{% endfor %}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if form.errors %}<div class="alert alert-danger mt-3">Please fix the errors (check every tab).</div>{% endif %}
+  <button class="btn btn-gym mt-3 px-4"><i class="bi bi-check2-circle"></i> Save settings</button>
+</form>
+{% endblock %}
