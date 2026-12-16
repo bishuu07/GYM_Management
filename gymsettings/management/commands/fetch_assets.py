@@ -27,6 +27,9 @@ class Command(BaseCommand):
             data = download(url)
             if key == "fonts_css":
                 data = self._localise_fonts(data.decode(), target.parent).encode()
+            elif rel.endswith((".js", ".css")):
+                # .map files are not downloaded; a dangling reference breaks collectstatic in production.
+                data = re.sub(rb"/[/*][#@] sourceMappingURL=[^\s*]+( \*/)?", b"", data)
             target.write_bytes(data)
             self.stdout.write(f"  {rel} ({len(data) // 1024} KB)")
         for rel, url in EXTRA.items():
