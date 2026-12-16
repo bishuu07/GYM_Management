@@ -38,6 +38,8 @@ class SignupForm(forms.Form):
 
     def clean_slug(self):
         slug = self.cleaned_data["slug"].lower()
+        if not re.fullmatch(r"[a-z0-9-]+", slug):
+            raise forms.ValidationError("Use only lowercase letters, numbers and dashes (no _ or spaces).")
         if slug in RESERVED or Tenant.objects.using("registry").filter(slug=slug).exists():
             raise forms.ValidationError("That address is taken - try another.")
         return slug

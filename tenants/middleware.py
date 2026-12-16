@@ -9,7 +9,8 @@ from django.urls import reverse, set_script_prefix
 from .db import use_tenant
 from .models import Tenant
 
-PATH_RE = re.compile(r"^/g/(?P<slug>[a-z0-9-]+)(?P<rest>/.*)?$")
+# "_" only so gyms created before slugs were validated (e.g. "test_com") keep working; new slugs can't use it.
+PATH_RE = re.compile(r"^/g/(?P<slug>[a-z0-9_-]+)(?P<rest>/.*)?$")
 
 # What the main platform address serves in SaaS mode. Everything else there is gym software, which
 # belongs inside a gym (/g/<gym>/ or its subdomain) - the platform database holds no gym data.
