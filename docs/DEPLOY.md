@@ -60,8 +60,10 @@ ALLOWED_HOSTS=.gymapp.com.np
 CSRF_TRUSTED_ORIGINS=https://*.gymapp.com.np
 ```
 - **DNS:** add a wildcard record `*.gymapp.com.np` pointing at the server, and get a wildcard HTTPS certificate.
-- **Signup:** gym owners sign up at `https://gymapp.com.np/saas/signup/`. Each gym gets `https://<name>.gymapp.com.np` and its own database in `tenants_data/`.
-- **Platform admin:** use `https://gymapp.com.np/saas/` as a superuser of the main database. From there you record payments, extend subscriptions and suspend gyms.
+- **Super admin:** log in at `https://gymapp.com.np/` as a superuser of the main database (`python manage.py createsuperuser`) and open **SaaS platform** (`/saas/`).
+- **Adding a gym:** click **Add gym**. Each gym gets `https://<name>.gymapp.com.np`, its own database in `tenants_data/` and its own upload folder `media/t/<name>/`. The system generates the owner's username and password and shows them **once**, with Copy and WhatsApp buttons. The owner must choose their own password on first login. The key button on the gym's row gives a forgotten owner a new temporary password. You can also record payments and suspend gyms there.
+- **Self-signup:** off by default. Set `SAAS_PUBLIC_SIGNUP=True` to let owners sign up themselves at `/saas/signup/`.
+- **Each gym's own look:** owners (and managers) open **Website design** to pick a layout (Classic, Minimal, Split, Showcase), a colour preset or custom colours, a heading font, light or dark mode, and which home-page sections show and in what order. **Gallery** holds photo albums (events, competitions, festivals) that can be public or private and shared by link on Facebook, WhatsApp or Viber.
 - **Daily jobs for every gym:** `python manage.py tenants_run run_daily`.
-- **After updating the code:** `python manage.py tenants_run migrate`.
+- **After updating the code:** `python manage.py migrate` (main database), then `python manage.py tenants_run migrate` (every gym).
 - **Local testing:** `alpha.localhost:8000` works in Chrome and Edge without any DNS setup.

@@ -160,3 +160,35 @@ class Subscription(models.Model):
         if today > self.end_date:
             return 0
         return (self.end_date - max(today, self.start_date)).days + 1
+
+
+class Holiday(models.Model):
+    """Days the gym is closed (Dashain, Tihar, ...). Members don't lose these days: their plans are pushed back."""
+    name = models.CharField(max_length=80, help_text="e.g. Dashain, Tihar, Gym renovation")
+    start_date = models.DateField()
+    end_date = models.DateField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date"]
+
+    def __str__(self):
+        return f"{self.name} ({self.start_date} - {self.end_date})"
+
+    @property
+    def days(self):
+        return (self.end_date - self.start_date).days + 1
+
+    def dates(self):
+        return {self.start_date + timedelta(days=i) for i in range(self.days)}
+
+
+class HolidayCredit(models.Model):
+    """How many days one member got back for one holiday (kept so deleting the holiday can undo it)."""
+    holiday = models.ForeignKey(Holiday, on_delete=models.CASCADE, related_name="credits")
+    member = models.ForeignKey("members.Member", on_delete=models.CASCADE, related_name="holiday_credits")
+    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="holiday_credits")
+    days = models.PositiveIntegerField(help_text="Closed days that fell inside the member's plan")
+    extended_by = models.PositiveIntegerField(help_text="How far the expiry moved (skips other closed days)")
+    created_at = models.DateTimeField(auto_now_add=True)

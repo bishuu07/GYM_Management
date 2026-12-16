@@ -1,0 +1,24 @@
+{% extends "website/site_base.html" %}
+{% block title %}Gallery{% endblock %}
+{% block page %}
+<section class="section page-top"><div class="container">
+  <div class="text-center mb-5" data-aos="fade-up"><div class="section-kicker">Gallery</div><h1 class="section-title">Memories at {{ gym.name }}</h1>
+    <p class="text-muted">Events, competitions, celebrations and everyday training.</p></div>
+  {% if albums %}
+  <div class="row g-4">{% for a in albums %}{% with c=a.cover_image %}
+    <div class="col-sm-6 col-lg-4" data-aos="fade-up" data-aos-delay="{% widthratio forloop.counter0 1 60 %}">
+      <a href="{{ a.get_absolute_url }}" class="album-card card card-hover text-decoration-none">
+        <div class="album-cover">{% if c %}<img src="{{ c.image.url }}" alt="{{ a.title }}" loading="lazy">{% else %}<i class="bi bi-images"></i>{% endif %}
+          <span class="album-count"><i class="bi bi-image"></i> {{ a.images.count }}</span></div>
+        <div class="p-3"><h5 class="mb-1 text-body">{{ a.title }}</h5>{% if a.event_date %}<small class="text-muted">{{ a.event_date|date:"j M Y" }}</small>{% endif %}</div>
+      </a>
+    </div>{% endwith %}{% endfor %}
+  </div>
+  {% endif %}
+  {% if loose %}
+  {% if albums %}<h2 class="section-title fs-2 mt-5 mb-4">More photos</h2>{% endif %}
+  <div class="gallery-grid">{% for g in loose %}<div class="gallery-wrap"><img src="{{ g.image.url }}" alt="{{ g.caption }}" class="gallery-img" loading="lazy" data-lightbox></div>{% endfor %}</div>
+  {% endif %}
+  {% if not albums and not loose %}<p class="text-center text-muted py-5">No photos yet - check back soon.</p>{% endif %}
+</div></section>
+{% endblock %}

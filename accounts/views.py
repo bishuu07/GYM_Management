@@ -84,3 +84,33 @@ def activity_log(request):
     logs = ActivityLog.objects.select_related("user")
     page = Paginator(logs, 50).get_page(request.GET.get("page"))
     return render(request, "accounts/activity_log.html", {"page": page})
+
+
+class PasswordChangeView(auth_views.PasswordChangeView):
+    """Normal "change password", and the forced first-login change after the platform admin set a password."""
+    template_name = "accounts/form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["title"] = "Choose your password" if self.request.user.must_change_password else "Change password"
+        if self.request.user.must_change_password:
+            ctx["help"] = ("You are logged in with a temporary password from the platform admin. "
+                           "Choose your own password (at least 8 characters) to continue.")
+        return ctx
+
+    def form_valid(self, form):
+        first_time = self.request.user.must_change_password
+        response = super().form_valid(form)  # keeps the user logged in
+        user = form.user
+        if user.must_change_password:
+            user.must_change_password = False
+            user.save(update_fields=["must_change_password"])
+        log_activity(user, "updated", user, "Password changed")
+        if first_time:
+            messages.success(self.request, "Password saved. Now make your gym's website your own.")
+            return redirect("website:design" if user.has_role("manager") else "reports:dashboard")
+        messages.success(self.request, "Password changed.")
+        return response
+
+    def get_success_url(self):
+        return reverse("reports:dashboard")

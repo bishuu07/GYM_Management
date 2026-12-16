@@ -1,9 +1,10 @@
 {% load gym_tags %}{% load static %}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{{ gym.name }} - {{ gym.tagline }}">
-<meta property="og:title" content="{{ gym.name }}">
-<meta property="og:description" content="{{ gym.tagline }}">
-{% if gym.logo %}<meta property="og:image" content="{{ gym.logo.url }}">{% endif %}
+<meta property="og:title" content="{{ og_title|default:gym.name }}">
+<meta property="og:description" content="{{ og_description|default:gym.tagline }}">
+<meta property="og:type" content="website">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}"><meta name="twitter:card" content="summary_large_image">{% elif gym.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ gym.logo.url }}">{% endif %}
 <meta name="theme-color" content="{{ gym.primary_color }}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/pwa-icon-192.png">
@@ -16,4 +17,4 @@
 <link rel="stylesheet" href="{% asset 'animate_css' %}">
 <link rel="stylesheet" href="{% static 'css/theme.css' %}">
 <style>:root{--primary:{{ gym.primary_color|default:'#ff3c00' }};--secondary:{{ gym.secondary_color|default:'#00e5ff' }};--accent:{{ gym.accent_color|default:'#c6ff00' }};}</style>
-<script>try{var t=localStorage.getItem("gym-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>try{var t=localStorage.getItem(document.documentElement.dataset.themeKey||"gym-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>

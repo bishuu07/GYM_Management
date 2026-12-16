@@ -1,0 +1,6 @@
+<div class="share-btns d-flex gap-2 flex-wrap" data-share-url="{{ url }}" data-share-title="{{ title }}">
+  <a class="btn btn-sm btn-outline-light" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{ url|urlencode:'' }}"><i class="bi bi-facebook"></i> Facebook</a>
+  <a class="btn btn-sm btn-outline-light" target="_blank" rel="noopener" href="https://wa.me/?text={{ title|urlencode:'' }}%20{{ url|urlencode:'' }}"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+  <a class="btn btn-sm btn-outline-light" target="_blank" rel="noopener" href="viber://forward?text={{ title|urlencode:'' }}%20{{ url|urlencode:'' }}"><i class="bi bi-chat-dots"></i> Viber</a>
+  <button type="button" class="btn btn-sm btn-gym" data-share><i class="bi bi-share"></i> Share / copy link</button>
+</div>

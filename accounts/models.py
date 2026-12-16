@@ -23,6 +23,8 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=ROLES, default=RECEPTIONIST)
     phone = models.CharField(max_length=15, blank=True, db_index=True)
     branch = models.ForeignKey("branches.Branch", null=True, blank=True, on_delete=models.SET_NULL)
+    must_change_password = models.BooleanField(default=False, help_text="Set when the platform admin generated "
+                                               "the password; the user must choose their own on next login.")
 
     def has_role(self, *roles):
         if self.is_superuser or self.role == self.OWNER:

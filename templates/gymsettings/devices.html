@@ -2,7 +2,7 @@
 {% block title %}Biometric devices{% endblock %}
 {% block content %}
 <h1 class="page-title mb-1" data-aos="fade-down">Biometric devices</h1>
-<p class="page-sub">ZKTeco fingerprint / face machines on the gym Wi-Fi/LAN. {{ enrolled }} members have a device user ID.</p>
+<p class="page-sub">ZKTeco fingerprint / face / card door machines on the gym Wi-Fi/LAN. {{ enrolled }} members have a device user ID.</p>
 <div class="row g-3">
   <div class="col-lg-7" data-aos="fade-up"><div class="card"><div class="table-responsive"><table class="table">
     <thead><tr><th>Device</th><th>Address</th><th>Last sync</th><th></th></tr></thead>
@@ -11,10 +11,13 @@
       <td><form method="post">{% csrf_token %}<button name="sync" value="{{ d.pk }}" class="btn btn-sm btn-gym"><i class="bi bi-arrow-repeat"></i> Sync</button></form></td></tr>
     {% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No devices yet.</td></tr>{% endfor %}</tbody></table></div></div>
     <div class="card p-3 mt-3 small text-muted"><b class="text-body">How it works</b><ol class="mb-0">
-      <li>Enrol the member's finger on the device with a numeric User ID (e.g. 15).</li>
-      <li>Open the member → Edit → set <b>Biometric device user ID</b> = 15.</li>
-      <li>Click Sync, or schedule <code>python manage.py sync_biometric</code> every 5-15 minutes in Task Scheduler.</li>
-      <li>First punch of the day = check-in, a later punch = check-out. Expired members' punches are still recorded (the door is controlled by the device).</li></ol></div>
+      <li><b>Card:</b> open the member → Edit → type the number printed on the card in <b>Access card no.</b> A device user ID is filled automatically and the card is written to the door device. No need to enrol the card on the machine.</li>
+      <li><b>Fingerprint:</b> on the member form click <b>Save &amp; enroll fingerprint</b> (or on a profile: ⋯ → Enroll fingerprint). The device shows its "place finger" screen; the member presses the same finger 3 times and the system confirms. Nothing to type on the device. A member can have both a finger and a card.</li>
+      <li><b>Staff:</b> open the staff member → <b>Enroll fingerprint</b>. Staff get IDs from 9001, can always open the door while active, and their punches go to staff attendance.</li>
+      <li><b>Face:</b> use <b>Send to door device</b>, then on the device: Menu → User Mgt → All Users → that ID → Edit → Face.</li>
+      <li>Members with a valid plan (or in the {{ gym.grace_days }}-day grace period) can open the door. Expired, on-hold (frozen), left or deleted members are <b>removed from the device</b>, so the door stays shut for them; their fingerprint is kept in the system. Renewing or unfreezing at the counter puts them back with the same finger within seconds, no re-enrolment.</li>
+      <li>Click Sync, or schedule <code>python manage.py sync_biometric</code> every 5-10 minutes in Task Scheduler. It pulls punches (first punch of the day = check-in, a later punch = check-out) and pushes door access.</li>
+      <li>A USB RFID card reader at reception works too: plug it in, open the check-in kiosk and tap the card.</li></ol></div>
   </div>
   <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><form method="post" class="card p-3">{% csrf_token %}<h6>Add device</h6>
     <div class="row">{% for field in form %}{% include "partials/field.html" %}{% endfor %}</div><button class="btn btn-gym">Add</button></form></div>

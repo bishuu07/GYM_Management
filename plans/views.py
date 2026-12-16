@@ -9,8 +9,8 @@ from accounts.utils import FRONT_DESK, STAFF, log_activity, role_required
 from members.models import Member
 from payments.services import record_payment
 
-from .models import Coupon, Plan, Subscription
-from .services import change_plan, create_subscription, renewal_start_date
+from .models import Coupon, Holiday, Plan, Subscription
+from .services import apply_holiday, change_plan, create_subscription, remove_holiday, renewal_start_date
 
 DATE = forms.DateInput(attrs={"type": "date"})
 
@@ -31,6 +31,51 @@ class CouponForm(forms.ModelForm):
 
     def clean_code(self):
         return self.cleaned_data["code"].strip().upper()
+
+
+class HolidayForm(forms.ModelForm):
+    class Meta:
+        model = Holiday
+        fields = ["name", "start_date", "end_date"]
+        widgets = {"start_date": DATE, "end_date": DATE}
+
+    def clean(self):
+        data = super().clean()
+        s, e = data.get("start_date"), data.get("end_date")
+        if s and e:
+            if e < s:
+                raise forms.ValidationError("End date must be on or after the start date.")
+            if (e - s).days > 60:
+                raise forms.ValidationError("A closure can be at most 61 days.")
+            if Holiday.objects.filter(start_date__lte=e, end_date__gte=s).exists():
+                raise forms.ValidationError("These dates overlap a holiday that is already added.")
+        return data
+
+
+@role_required("manager")
+def holidays(request):
+    """Gym closed days. Members' plans are pushed back so they don't lose those days."""
+    form = HolidayForm(request.POST or None)
+    if request.method == "POST":
+        if request.POST.get("delete"):
+            h = get_object_or_404(Holiday, pk=request.POST["delete"])
+            n = h.credits.count()
+            remove_holiday(h)
+            log_activity(request.user, "deleted", h)
+            messages.success(request, f"{h.name} removed; {n} members' expiry moved back.")
+            return redirect("plans:holidays")
+        if form.is_valid():
+            h = form.save(commit=False)
+            h.created_by = request.user
+            h.save()
+            n = apply_holiday(h)
+            log_activity(request.user, "created", h, f"{h.days} days")
+            messages.success(request, f"{h.name} added ({h.days} days). Expiry extended for {n} members.")
+            return redirect("plans:holidays")
+    from django.db.models import Count, Sum
+
+    rows = Holiday.objects.annotate(members=Count("credits"), given=Sum("credits__days"))
+    return render(request, "plans/holidays.html", {"form": form, "holidays": rows})
 
 
 @role_required(*STAFF)

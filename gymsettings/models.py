@@ -30,6 +30,49 @@ class GymSettings(models.Model):
     secondary_color = models.CharField(max_length=9, default="#00e5ff")
     accent_color = models.CharField(max_length=9, default="#c6ff00")
 
+    # Public website design (each gym's site looks different)
+    LAYOUTS = [
+        ("classic", "Classic"),
+        ("minimal", "Minimal"),
+        ("split", "Split"),
+        ("showcase", "Showcase"),
+    ]
+    PALETTES = {  # name: (label, primary, secondary, accent)
+        "blaze": ("Blaze (default)", "#ff3c00", "#00e5ff", "#c6ff00"),
+        "ocean": ("Ocean", "#0077ff", "#00c2a8", "#ffd60a"),
+        "forest": ("Forest", "#2e9e44", "#a3d65c", "#f2c14e"),
+        "royal": ("Royal", "#7b2ff7", "#f107a3", "#ffd23f"),
+        "sunset": ("Sunset", "#ff6b35", "#f7c59f", "#efefd0"),
+        "crimson": ("Crimson", "#d90429", "#8d99ae", "#edf2f4"),
+        "gold": ("Black & gold", "#d4a017", "#f5e6b3", "#ffffff"),
+        "mono": ("Monochrome", "#222222", "#777777", "#bbbbbb"),
+    }
+    FONTS = {  # name: (label, CSS family, Google Fonts family or "")
+        "bebas": ("Bebas Neue - bold, condensed", '"Bebas Neue", Impact, sans-serif', ""),
+        "oswald": ("Oswald - strong, sporty", '"Oswald", Impact, sans-serif', "Oswald:wght@500;700"),
+        "montserrat": ("Montserrat - modern, clean", '"Montserrat", system-ui, sans-serif', "Montserrat:wght@600;800"),
+        "playfair": ("Playfair Display - elegant", '"Playfair Display", Georgia, serif', "Playfair+Display:wght@600;800"),
+        "anton": ("Anton - heavy, impact", '"Anton", Impact, sans-serif', "Anton"),
+        "system": ("System font - fastest", 'system-ui, -apple-system, "Segoe UI", sans-serif', ""),
+    }
+    SECTIONS = [  # key, label - the public home page shows the enabled ones in this order
+        ("about", "About & facilities"), ("plans", "Membership plans"), ("classes", "Class timetable"),
+        ("trainers", "Trainers"), ("gallery", "Gallery"), ("testimonials", "Testimonials"),
+        ("bmi", "BMI calculator"), ("join", "Join / contact form"),
+    ]
+    DEFAULT_SECTIONS = "about,plans,classes,trainers,gallery,testimonials,bmi,join"
+
+    site_layout = models.CharField("Website layout", max_length=12, choices=LAYOUTS, default="classic")
+    site_palette = models.CharField("Colour preset", max_length=12, default="blaze",
+                                    choices=[(k, v[0]) for k, v in PALETTES.items()] + [("custom", "Custom colours")])
+    site_font = models.CharField("Heading font", max_length=12, default="bebas",
+                                 choices=[(k, v[0]) for k, v in FONTS.items()])
+    site_mode = models.CharField("Website colour mode", max_length=5, default="dark",
+                                 choices=[("dark", "Dark"), ("light", "Light")])
+    hero_headline = models.CharField("Hero headline", max_length=60, default="Train Hard.", blank=True,
+                                     help_text="Big line under the gym name on the home page")
+    site_sections = models.CharField(max_length=200, default=DEFAULT_SECTIONS)
+
     # Localisation
     currency_symbol = models.CharField(max_length=8, default="Rs.")
     date_mode = models.CharField(max_length=4, choices=DATE_MODES, default="BOTH")
@@ -72,6 +115,25 @@ class GymSettings(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def section_list(self):
+        """Enabled public-site sections, in the owner's order."""
+        valid = {k for k, _ in self.SECTIONS}
+        return [s for s in (self.site_sections or "").split(",") if s in valid]
+
+    @property
+    def font_family(self):
+        return self.FONTS.get(self.site_font, self.FONTS["bebas"])[1]
+
+    @property
+    def font_url(self):
+        g = self.FONTS.get(self.site_font, self.FONTS["bebas"])[2]
+        return f"https://fonts.googleapis.com/css2?family={g}&display=swap" if g else ""
+
+    def apply_palette(self):
+        if self.site_palette in self.PALETTES:
+            _, self.primary_color, self.secondary_color, self.accent_color = self.PALETTES[self.site_palette]
 
     @classmethod
     def cache_key(cls):

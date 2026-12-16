@@ -30,15 +30,7 @@ urlpatterns = [
         ),
         name="password_reset_confirm",
     ),
-    path(
-        "password-change/",
-        auth_views.PasswordChangeView.as_view(
-            template_name="accounts/form.html",
-            success_url=reverse_lazy("reports:dashboard"),
-            extra_context={"title": "Change password"},
-        ),
-        name="password_change",
-    ),
+    path("password-change/", views.PasswordChangeView.as_view(), name="password_change"),
     path("users/", views.user_list, name="user_list"),
     path("users/add/", views.user_create, name="user_create"),
     path("users/<int:pk>/edit/", views.user_edit, name="user_edit"),

@@ -61,6 +61,7 @@
     <div class="step-pane d-none" data-pane="2"><div class="row">
       {% include "partials/field.html" with field=form.goal %}
       {% include "partials/field.html" with field=form.trainer %}
+      {% include "partials/field.html" with field=form.card_number %}
       {% include "partials/field.html" with field=form.biometric_id %}
       {% include "partials/field.html" with field=form.medical_notes col="col-12" %}
       {% include "partials/field.html" with field=form.notes col="col-12" %}
@@ -100,6 +101,7 @@
       <button type="button" class="btn btn-outline-light" id="prevBtn"><i class="bi bi-arrow-left"></i> Previous</button>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-glow-cyan" id="nextBtn">Next <i class="bi bi-arrow-right"></i></button>
+        <button class="btn btn-outline-light" name="enroll" value="1" title="Save, then the door device asks for the finger"><i class="bi bi-fingerprint"></i> Save &amp; enroll fingerprint</button>
         <button class="btn btn-gym px-4"><i class="bi bi-check2-circle"></i> Save member</button>
       </div>
     </div>

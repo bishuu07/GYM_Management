@@ -14,4 +14,5 @@ urlpatterns = [
     path("change/<int:member_pk>/", views.change, name="change"),
     path("subscription/<int:pk>/cancel/", views.cancel_subscription, name="cancel"),
     path("quote/", views.quote, name="quote"),
+    path("holidays/", views.holidays, name="holidays"),
 ]

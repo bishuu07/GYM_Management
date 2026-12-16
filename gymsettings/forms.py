@@ -45,7 +45,9 @@ class OwnerForm(UserCreationForm):
 class SettingsForm(forms.ModelForm):
     class Meta:
         model = GymSettings
-        exclude = ["setup_complete"]
+        # the public-website look has its own page (Website design)
+        exclude = ["setup_complete", "site_layout", "site_palette", "site_font", "site_mode", "hero_headline",
+                   "site_sections"]
         widgets = {
             "primary_color": COLOR, "secondary_color": COLOR, "accent_color": COLOR,
             "about": forms.Textarea(attrs={"rows": 3}),

@@ -13,6 +13,7 @@ class Tenant(models.Model):
     name = models.CharField("Gym name", max_length=120)
     domain = models.CharField("Custom domain", max_length=120, blank=True, help_text="Optional, e.g. gym.com.np")
     owner_name = models.CharField(max_length=120, blank=True)
+    owner_username = models.CharField(max_length=150, blank=True, help_text="Login of the gym owner account")
     owner_phone = models.CharField(max_length=15, blank=True)
     owner_email = models.EmailField(blank=True)
     monthly_fee = models.DecimalField(max_digits=10, decimal_places=2, default=1500)

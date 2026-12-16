@@ -20,9 +20,11 @@
       <ul class="dropdown-menu dropdown-menu-end">
         <li><a class="dropdown-item" href="{% url 'members:edit' m.pk %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
         {% if sub %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#changeModal"><i class="bi bi-arrow-left-right me-2"></i>Upgrade / downgrade</button></li>{% endif %}
-        {% if gym.freeze_allowed %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#freezeModal"><i class="bi bi-snow me-2"></i>Freeze</button></li>{% endif %}
+        {% if gym.freeze_allowed %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#freezeModal"><i class="bi bi-snow me-2"></i>Freeze (hold days)</button></li>{% endif %}
         {% if m.status == 'frozen' %}<li><form method="post" action="{% url 'members:unfreeze' m.pk %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-sun me-2"></i>Unfreeze now</button></form></li>{% endif %}
         {% if gym.feature_multi_branch and branches %}<li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#transferModal"><i class="bi bi-signpost-2 me-2"></i>Transfer branch</button></li>{% endif %}
+        {% if user|has_role:"manager,receptionist" %}<li><button class="dropdown-item" data-enroll><i class="bi bi-fingerprint me-2"></i>Enroll fingerprint</button></li>{% endif %}
+        {% if user|has_role:"manager,receptionist" %}<li><form method="post" action="{% url 'members:send_to_device' m.pk %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-cloud-upload me-2"></i>Send to door device (no finger)</button></form></li>{% endif %}
         {% if not m.user %}<li><form method="post" action="{% url 'members:portal_login' m.pk %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-key me-2"></i>Create portal login</button></form></li>{% endif %}
         <li><a class="dropdown-item" href="{% url 'payments:refund' m.pk %}"><i class="bi bi-arrow-counterclockwise me-2"></i>Refund</a></li>
         {% if m.total_due %}<li><a class="dropdown-item" href="{% url 'notifications:due_reminder' m.pk %}"><i class="bi bi-send me-2"></i>Send due reminder</a></li>{% endif %}
@@ -58,6 +60,8 @@
         {% if m.trainer %}<dt class="col-5 text-muted fw-normal">Trainer</dt><dd class="col-7">{{ m.trainer }}</dd>{% endif %}
         {% if m.id_number %}<dt class="col-5 text-muted fw-normal">ID no.</dt><dd class="col-7">{{ m.id_number }}</dd>{% endif %}
         {% for k, v in m.custom_fields.items %}<dt class="col-5 text-muted fw-normal">{{ k }}</dt><dd class="col-7">{{ v }}</dd>{% endfor %}
+        <dt class="col-5 text-muted fw-normal">Door device</dt><dd class="col-7">{% if m.biometric_id %}user ID <b>{{ m.biometric_id }}</b>{% if m.card_number %} · card {{ m.card_number }}{% endif %}{% else %}<span class="text-muted">not set up</span>{% endif %}
+          {% if user|has_role:"manager,receptionist" %}<button class="btn btn-link btn-sm p-0 ms-1" data-enroll><i class="bi bi-fingerprint"></i> enroll finger</button>{% endif %}</dd>
         {% if m.user %}<dt class="col-5 text-muted fw-normal">Portal login</dt><dd class="col-7">{{ m.user.username }}</dd>{% endif %}
       </dl>
       {% if m.medical_notes %}<div class="alert alert-warning py-2 small mb-0 mt-2"><i class="bi bi-heart-pulse"></i> {{ m.medical_notes }}</div>{% endif %}
@@ -119,6 +123,7 @@
             </div></div>
           {% empty %}<p class="text-muted">No plans yet.</p>{% endfor %}</div>
           {% if freezes %}<h6 class="mt-3">Freezes</h6><ul class="small text-muted">{% for f in freezes %}<li>{{ f.start_date|gdate }} → {{ f.end_date|gdate }} ({{ f.days }} days){% if f.cancelled %} cancelled{% endif %} {{ f.reason }}</li>{% endfor %}</ul>{% endif %}
+          {% if holiday_credits %}<h6 class="mt-3">Gym holidays given back</h6><ul class="small text-muted">{% for c in holiday_credits %}<li>{{ c.holiday.name }} ({{ c.holiday.start_date|gdate }}): +{{ c.days }} days</li>{% endfor %}</ul>{% endif %}
         </div>
         <div class="tab-pane fade" id="tAtt">
           <p class="small text-muted mb-2">{{ attendance_count }} visits in the last 6 months</p>
@@ -175,8 +180,8 @@
 
 <!-- Freeze modal -->
 <div class="modal fade" id="freezeModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{% url 'members:freeze' m.pk %}">{% csrf_token %}
-  <div class="modal-header"><h5 class="modal-title">Freeze membership</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-  <div class="modal-body"><p class="small text-muted">Max {{ gym.max_freeze_days }} days. Expiry is extended by the freeze length.</p>
+  <div class="modal-header"><h5 class="modal-title">Hold membership</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p class="small text-muted">Use this when the member tells you they can't come for some days. Max {{ gym.max_freeze_days }} days. Expiry is extended by the held days (gym holidays are already given back, so they aren't counted twice). The door stays locked for them until the hold ends or you unfreeze.</p>
     <div class="row">{% for field in freeze_form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div></div>
   <div class="modal-footer"><button class="btn btn-gym"><i class="bi bi-snow"></i> Freeze</button></div>
 </form></div></div>
@@ -191,6 +196,7 @@
 {% endwith %}
 {{ attendance_json|json_script:"attData" }}
 {{ chart_json|json_script:"chartData" }}
+{% if user|has_role:"manager,receptionist" %}{% url 'attendance:enroll' 'member' m.pk as enroll_url %}{% include "partials/enroll_modal.html" with person_name=m.full_name auto=request.GET.enroll %}{% endif %}
 {% endblock %}
 {% block js %}
 <script src="{% static 'js/heatmap.js' %}"></script>

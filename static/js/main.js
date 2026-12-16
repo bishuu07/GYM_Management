@@ -8,7 +8,8 @@
   // ---------- theme (saved in localStorage) ----------
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
-  const saved = safeGet("gym-theme");
+  const THEME_KEY = document.documentElement.dataset.themeKey || "gym-theme"; // public site has its own
+  const saved = safeGet(THEME_KEY);
   if (saved) document.documentElement.setAttribute("data-theme", saved);
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -26,7 +27,7 @@
       btn.addEventListener("click", () => {
         const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
         document.documentElement.setAttribute("data-theme", next);
-        safeSet("gym-theme", next);
+        safeSet(THEME_KEY, next);
         sync();
         document.dispatchEvent(new CustomEvent("themechange"));
       });
@@ -209,3 +210,13 @@
     return Math.round(10 * w + 6.25 * h - 5 * age + (gender === "F" ? -161 : 5));
   };
 })();
+
+/* Share buttons (gallery albums): native share sheet on phones, else copy the link */
+document.addEventListener("click", async function (e) {
+  const b = e.target.closest("[data-share]");
+  if (!b) return;
+  const d = b.closest("[data-share-url]").dataset;
+  if (navigator.share) { try { await navigator.share({ title: d.shareTitle, url: d.shareUrl }); return; } catch (err) { /* cancelled */ } }
+  try { await navigator.clipboard.writeText(d.shareUrl); b.innerHTML = '<i class="bi bi-check2"></i> Link copied'; }
+  catch (err) { prompt("Copy this link:", d.shareUrl); }
+});

@@ -74,6 +74,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "gymsettings.middleware.SetupWizardMiddleware",
     "branches.middleware.BranchMiddleware",
@@ -120,6 +121,7 @@ SAAS_MODE = env_bool("SAAS_MODE", False)
 SAAS_BASE_DOMAIN = env("SAAS_BASE_DOMAIN", "localhost")
 SAAS_MONTHLY_FEE = float(env("SAAS_MONTHLY_FEE", 1500))
 SAAS_TRIAL_DAYS = int(env("SAAS_TRIAL_DAYS", 14))
+SAAS_PUBLIC_SIGNUP = env_bool("SAAS_PUBLIC_SIGNUP", False)  # off = only the super admin adds gyms
 TENANTS_DIR = BASE_DIR / "tenants_data"
 
 AUTH_USER_MODEL = "accounts.User"
@@ -147,6 +149,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = env("MEDIA_ROOT", str(BASE_DIR / "media"))
+STORAGES = {
+    "default": {"BACKEND": "tenants.storage.TenantFileSystemStorage"},  # media/t/<gym>/... per SaaS gym
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

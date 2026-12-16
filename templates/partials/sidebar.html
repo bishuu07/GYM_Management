@@ -50,6 +50,9 @@
     {% endif %}
     {% if user|has_role:"manager" %}
     <div class="side-label">{% trans "Admin" %}</div>
+    <a class="side-link {% active '/website/design' %}" href="{% url 'website:design' %}"><i class="bi bi-palette"></i><span>{% trans "Website design" %}</span></a>
+    <a class="side-link {% active '/website/gallery' %}" href="{% url 'website:gallery_manage' %}"><i class="bi bi-images"></i><span>{% trans "Gallery" %}</span></a>
+    <a class="side-link {% active '/plans/holidays' %}" href="{% url 'plans:holidays' %}"><i class="bi bi-calendar-x"></i><span>{% trans "Gym holidays" %}</span></a>
     <a class="side-link {% active '/notifications/templates' %}" href="{% url 'notifications:templates' %}"><i class="bi bi-chat-square-text"></i><span>{% trans "SMS / email templates" %}</span></a>
     <a class="side-link {% active '/accounts/activity' %}" href="{% url 'accounts:activity_log' %}"><i class="bi bi-clock-history"></i><span>{% trans "Activity log" %}</span></a>
     {% endif %}

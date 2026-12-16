@@ -310,7 +310,8 @@ class TenantTest(TransactionTestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_provision_route_isolate_and_suspend(self):
-        with override_settings(SAAS_MODE=True, SAAS_BASE_DOMAIN="gymapp.test", TENANTS_DIR=self.tmp):
+        with override_settings(SAAS_MODE=True, SAAS_BASE_DOMAIN="gymapp.test", TENANTS_DIR=self.tmp,
+                               SAAS_PUBLIC_SIGNUP=True):
             from tenants.db import use_tenant
             from tenants.models import Tenant, TenantInvoice
             from tenants.services import provision

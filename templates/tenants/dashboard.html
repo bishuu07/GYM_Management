@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
   <div><h1 class="page-title">SaaS platform</h1><p class="page-sub mb-0">Every gym has its own database. Bill gym owners monthly.</p></div>
-  <a href="{% url 'tenants:signup' %}" class="btn btn-gym" target="_blank"><i class="bi bi-plus-lg"></i> Signup page</a>
+  <a href="{% url 'tenants:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> Add gym</a>
 </div>
 <div class="row g-3 mb-3">
   <div class="col-md-4"><div class="card stat-card"><div class="stat-label">Gyms</div><div class="stat-value" data-count="{{ tenants|length }}">{{ tenants|length }}</div></div></div>
@@ -14,15 +14,16 @@
   <thead><tr><th>Gym</th><th>Owner</th><th>Fee</th><th>Paid until</th><th>Status</th><th>Record payment</th><th></th></tr></thead>
   <tbody>{% for t in tenants %}<tr>
     <td><b>{{ t.name }}</b><br><a href="{{ t.link }}" target="_blank" class="small">{{ t.link }}</a></td>
-    <td class="small">{{ t.owner_name }}<br>{{ t.owner_phone }}</td><td>{{ t.monthly_fee|money }}</td>
+    <td class="small">{{ t.owner_name }}<br>{{ t.owner_phone }}{% if t.owner_username %}<br><code>{{ t.owner_username }}</code>{% endif %}</td><td>{{ t.monthly_fee|money }}</td>
     <td class="{% if t.days_left < 0 %}text-danger{% elif t.days_left <= 5 %}text-warning{% endif %}">{{ t.paid_until }}<br><small>{{ t.days_left }} days</small></td>
     <td>{% if not t.is_active %}<span class="badge-status st-left">Suspended</span>{% elif t.is_paid %}<span class="badge-status st-active">Active</span>{% else %}<span class="badge-status st-expired">Unpaid</span>{% endif %}</td>
     <td><form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="tenant" value="{{ t.pk }}"><input type="hidden" name="action" value="pay">
       <input name="months" type="number" value="1" min="1" class="form-control form-control-sm" style="width:64px">
       <select name="method" class="form-select form-select-sm" style="width:100px"><option>esewa</option><option>khalti</option><option>bank</option><option>cash</option></select>
       <button class="btn btn-sm btn-gym">Paid</button></form></td>
-    <td><form method="post">{% csrf_token %}<input type="hidden" name="tenant" value="{{ t.pk }}"><input type="hidden" name="action" value="toggle"><button class="btn btn-sm btn-outline-light">{% if t.is_active %}Suspend{% else %}Activate{% endif %}</button></form></td></tr>
-  {% empty %}<tr><td colspan="7" class="text-muted text-center py-4">No gyms yet. Share the signup page or run <code>manage.py create_tenant</code>.</td></tr>{% endfor %}</tbody>
+    <td class="text-nowrap"><form method="post" class="d-inline" onsubmit="return confirm('Give {{ t.name|escapejs }} owner a new temporary password? The old one stops working.')">{% csrf_token %}<input type="hidden" name="tenant" value="{{ t.pk }}"><input type="hidden" name="action" value="reset"><button class="btn btn-sm btn-outline-light" title="Reset owner password"><i class="bi bi-key"></i></button></form>
+      <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="tenant" value="{{ t.pk }}"><input type="hidden" name="action" value="toggle"><button class="btn btn-sm btn-outline-light">{% if t.is_active %}Suspend{% else %}Activate{% endif %}</button></form></td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted text-center py-4">No gyms yet. Click <b>Add gym</b> to create the first one.</td></tr>{% endfor %}</tbody>
 </table></div></div>
 <div class="card"><div class="card-header">Recent platform invoices</div><table class="table table-sm">
   {% for i in invoices %}<tr><td>{{ i.paid_on }}</td><td>{{ i.tenant.name }}</td><td>{{ i.months }} mo</td><td>{{ i.method }}</td><td class="text-end">{{ i.amount|money }}</td></tr>{% empty %}<tr><td class="text-muted">None yet.</td></tr>{% endfor %}</table></div>

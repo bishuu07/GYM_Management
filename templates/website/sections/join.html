@@ -1,0 +1,14 @@
+{% load gym_tags %}
+<section class="section" id="join"><div class="container"><div class="row g-4">
+  <div class="col-lg-6" data-aos="fade-up" id="contact"><div class="section-kicker">Join / contact</div><h2 class="section-title">Ready to start?</h2>
+    <p class="text-muted">Leave your number - we'll call you for a free trial session.</p>
+    <p>{% if gym.address %}<i class="bi bi-geo-alt text-primary-gym"></i> {{ gym.address }}<br>{% endif %}{% if gym.phone %}<i class="bi bi-telephone text-primary-gym"></i> <a href="tel:{{ gym.phone }}">{{ gym.phone }}</a><br>{% endif %}
+      {% if gym.email %}<i class="bi bi-envelope text-primary-gym"></i> {{ gym.email }}{% endif %}</p>
+    <div class="d-flex gap-2">{% if gym.facebook %}<a href="{{ gym.facebook }}" class="icon-btn" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>{% endif %}{% if gym.instagram %}<a href="{{ gym.instagram }}" class="icon-btn" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>{% endif %}</div>
+    {% if gym.map_embed_url %}<iframe src="{{ gym.map_embed_url }}" class="w-100 rounded mt-3" style="height:240px;border:0" loading="lazy" title="Map"></iframe>{% endif %}
+  </div>
+  <div class="col-lg-6" data-aos="fade-up" data-aos-delay="100"><div class="card p-4">
+    <form method="post" action="/" novalidate>{% csrf_token %}<div class="row">{% for field in form %}{% include "partials/field.html" with col="col-md-6" %}{% endfor %}</div>
+      <button class="btn btn-gym w-100 btn-lg">Send <i class="bi bi-send"></i></button></form>
+  </div></div>
+</div></div></section>

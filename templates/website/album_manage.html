@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ album.title }} · Gallery{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/site.css' %}">
+<style>
+  .photo-tile { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .photo-tile img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .photo-tile.is-cover { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+  .drop { border: 2px dashed var(--border); border-radius: 14px; padding: 1.5rem; text-align: center; transition: border-color .2s, background .2s; }
+  .drop.over { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+</style>{% endblock %}
+{% block content %}
+<div class="mb-4" data-aos="fade-down">
+  <a href="{% url 'website:gallery_manage' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> All albums</a>
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+    <div><h1 class="page-title">{{ album.title }}</h1>
+      <p class="page-sub mb-0">{{ images|length }} photo{{ images|length|pluralize }} · {% if album.is_public %}<span class="text-success">Public</span>{% else %}<span class="text-warning">Private (staff only)</span>{% endif %}</p></div>
+    <a href="{{ album.get_absolute_url }}" target="_blank" class="btn btn-outline-light"><i class="bi bi-box-arrow-up-right"></i> View page</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-4 mb-3" data-aos="fade-up"><h5 class="mb-3"><i class="bi bi-cloud-arrow-up text-primary-gym"></i> Add photos</h5>
+      <form method="post" enctype="multipart/form-data" novalidate id="uploadForm">{% csrf_token %}<input type="hidden" name="action" value="upload">
+        <label class="drop d-block" id="drop" for="{{ upload.photos.id_for_label }}"><i class="bi bi-images fs-1 text-muted"></i>
+          <div class="mt-1">Drop photos here or <u>choose files</u></div><small class="text-muted" id="pickCount">{{ upload.photos.help_text }}</small></label>
+        <div class="visually-hidden">{{ upload.photos }}</div>
+        {% for e in upload.photos.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        <button class="btn btn-gym w-100 mt-3" id="uploadBtn"><i class="bi bi-upload"></i> Upload</button>
+      </form></div>
+    <div class="card p-4 mb-3" data-aos="fade-up"><h5 class="mb-3"><i class="bi bi-share text-primary-gym"></i> Share</h5>
+      {% if album.is_public %}<input class="form-control form-control-sm mb-2" value="{{ share_url }}" readonly onclick="this.select()" aria-label="Album link">
+        {% include "website/_share.html" with url=share_url title=album.title %}
+      {% else %}<p class="small text-muted mb-0">This album is private. Turn on <b>Show on the website</b> below to share it.</p>{% endif %}</div>
+    <div class="card p-4" data-aos="fade-up"><h5 class="mb-3">Album details</h5>
+      <form method="post" novalidate>{% csrf_token %}<div class="row">{% for field in form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div>
+        <button class="btn btn-gym w-100">Save</button></form>
+      <form method="post" action="{% url 'website:album_delete' album.pk %}" class="mt-2" data-confirm="Delete this album and all {{ images|length }} photos? This cannot be undone.">{% csrf_token %}
+        <button class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-trash"></i> Delete album</button></form></div>
+  </div>
+  <div class="col-lg-8">
+    {% if images %}<div class="row g-3">{% for g in images %}
+      <div class="col-6 col-md-4"><div class="photo-tile {% if album.cover_id == g.pk %}is-cover{% endif %}">
+        <img src="{{ g.image.url }}" alt="{{ g.caption }}" loading="lazy">
+        <div class="p-2">
+          <form method="post" action="{% url 'website:photo_action' g.pk %}" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="caption">
+            <input name="caption" value="{{ g.caption }}" maxlength="120" class="form-control form-control-sm" placeholder="Caption…" aria-label="Caption">
+            <button class="btn btn-sm btn-outline-light" aria-label="Save caption"><i class="bi bi-check2"></i></button></form>
+          <div class="d-flex justify-content-between mt-2">
+            {% if album.cover_id == g.pk %}<small class="text-primary-gym"><i class="bi bi-star-fill"></i> Cover</small>{% else %}
+            <form method="post" action="{% url 'website:photo_action' g.pk %}">{% csrf_token %}<input type="hidden" name="action" value="cover"><button class="btn btn-sm btn-link p-0 small text-muted"><i class="bi bi-star"></i> Set as cover</button></form>{% endif %}
+            <form method="post" action="{% url 'website:photo_action' g.pk %}" data-confirm="Delete this photo?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-link p-0 text-danger" aria-label="Delete photo"><i class="bi bi-trash"></i></button></form>
+          </div>
+        </div>
+      </div></div>{% endfor %}</div>
+    {% else %}<div class="card p-5 text-center text-muted"><i class="bi bi-camera display-4"></i><p class="mt-2 mb-0">No photos yet. Add some on the left.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  const input = document.getElementById("{{ upload.photos.id_for_label }}"), drop = document.getElementById("drop"), count = document.getElementById("pickCount");
+  function show() { if (input.files.length) count.textContent = input.files.length + " photo(s) selected"; }
+  input.addEventListener("change", show);
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { input.files = e.dataTransfer.files; show(); });
+  document.getElementById("uploadForm").addEventListener("submit", () => {
+    const b = document.getElementById("uploadBtn"); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading…';
+  });
+})();
+</script>
+{% endblock %}

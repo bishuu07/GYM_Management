@@ -28,6 +28,9 @@ class Staff(models.Model):
     join_date = models.DateField(default=date.today)
     show_on_website = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
+    biometric_id = models.PositiveIntegerField("Biometric device user ID", null=True, blank=True, unique=True,
+                                               help_text="User ID on the ZKTeco door device (staff use 9001 and up; "
+                                                         "filled automatically by Send to door device)")
 
     class Meta:
         ordering = ["name"]
@@ -60,6 +63,8 @@ class StaffAttendance(models.Model):
     date = models.DateField(default=timezone.localdate)
     check_in = models.DateTimeField(default=timezone.now)
     check_out = models.DateTimeField(null=True, blank=True)
+    method = models.CharField(max_length=10, choices=[("manual", "Reception"), ("bio", "Door device")],
+                              default="manual")
 
     class Meta:
         ordering = ["-check_in"]

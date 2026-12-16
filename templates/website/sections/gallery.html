@@ -1,0 +1,8 @@
+{% load gym_tags %}
+{% if gallery %}
+<section class="section" id="gallery"><div class="container">
+  <div class="text-center mb-5" data-aos="fade-up"><div class="section-kicker">Gallery</div><h2 class="section-title">Moments at the gym</h2></div>
+  <div class="gallery-grid">{% for g in gallery %}<div class="gallery-wrap" data-aos="zoom-in"><img src="{{ g.image.url }}" alt="{{ g.caption }}" class="gallery-img" loading="lazy" data-lightbox></div>{% endfor %}</div>
+  <div class="text-center mt-4"><a href="{% url 'website:gallery' %}" class="btn btn-outline-light">{% if has_albums %}See all albums{% else %}See all photos{% endif %} <i class="bi bi-arrow-right"></i></a></div>
+</div></section>
+{% endif %}

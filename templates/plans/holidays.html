@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load gym_tags %}
+{% block title %}Gym holidays{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1" data-aos="fade-down">Gym holidays</h1>
+<p class="page-sub">Days the gym is closed (Dashain, Tihar, renovation...). Members don't lose these days: every plan that
+  covers them is extended automatically, including plans bought later.</p>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up"><div class="card"><div class="table-responsive"><table class="table">
+    <thead><tr><th>Holiday</th><th>Dates</th><th>Days</th><th>Members extended</th><th></th></tr></thead>
+    <tbody>{% for h in holidays %}<tr><td><b>{{ h.name }}</b></td>
+      <td class="small">{{ h.start_date|gdate }} → {{ h.end_date|gdate }}</td><td>{{ h.days }}</td>
+      <td>{{ h.members }}{% if h.given %} <small class="text-muted">({{ h.given }} days given)</small>{% endif %}</td>
+      <td><form method="post" onsubmit="return confirm('Remove {{ h.name|escapejs }}? Members\' expiry dates will move back.')">{% csrf_token %}
+        <button name="delete" value="{{ h.pk }}" class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button></form></td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted text-center py-4">No holidays yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card p-3 mt-3 small text-muted"><b class="text-body">How it works</b><ul class="mb-0">
+      <li>A member's plan keeps running every day, whether they come or not. Only days the gym is closed are given back.</li>
+      <li>If a member tells you they can't come for some days, use <b>Member → Actions → Freeze (hold)</b>. Those days are added back to their plan too.</li>
+      <li>Days that are both a holiday and a hold are counted only once.</li></ul></div>
+  </div>
+  <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100"><form method="post" class="card p-3">{% csrf_token %}<h6>Add holiday</h6>
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row">{% for field in form %}{% include "partials/field.html" with col="col-12" %}{% endfor %}</div>
+    <button class="btn btn-gym"><i class="bi bi-calendar-x"></i> Add & extend plans</button></form></div>
+</div>
+{% endblock %}

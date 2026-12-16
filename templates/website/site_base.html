@@ -1,0 +1,78 @@
+{% extends "base_plain.html" %}{% load static gym_tags %}
+{% comment %}Shared frame of the public website. Each layout (website/layouts/*.html) changes the hero and the look;
+the sections are the same partials in the order the gym owner picked.{% endcomment %}
+{% block theme %}{{ gym.site_mode|default:"dark" }}{% endblock %}
+{% block html_attrs %} data-theme-key="site-theme"{% endblock %}
+{% block body_class %}site site-{{ layout|default:gym.site_layout }}{% endblock %}
+{% block title %}{{ gym.tagline }}{% endblock %}
+{% block css %}
+{% if gym.font_url %}<link rel="stylesheet" href="{{ gym.font_url }}">{% endif %}
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+<style>:root{--font-head:{{ gym.font_family|safe }};}</style>
+{% endblock %}
+{% block body %}
+{% if preview %}<div class="preview-bar"><i class="bi bi-eye"></i> Previewing the <b>{{ layout|title }}</b> layout. Visitors still see your saved design.
+  <a href="{% url 'website:design' %}">Back to design</a></div>{% endif %}
+<nav class="site-nav" id="siteNav">
+  <div class="container d-flex align-items-center gap-3">
+    <a href="{% url 'website:home' %}" class="d-flex align-items-center gap-2 text-decoration-none site-brand">
+      {% if gym.logo %}<img src="{{ gym.logo.url }}" alt="" style="height:40px">{% else %}<i class="bi bi-lightning-charge-fill fs-3 text-primary-gym"></i>{% endif %}
+      <span class="display-font fs-3 text-body">{{ gym.name }}</span></a>
+    <ul class="nav ms-auto d-none d-lg-flex">
+      {% for s in gym.section_list %}
+        {% if s == "about" %}<li class="nav-item"><a class="nav-link" href="/#about">About</a></li>
+        {% elif s == "plans" %}<li class="nav-item"><a class="nav-link" href="/#plans">Plans</a></li>
+        {% elif s == "trainers" %}<li class="nav-item"><a class="nav-link" href="/#trainers">Trainers</a></li>
+        {% elif s == "classes" and gym.feature_classes %}<li class="nav-item"><a class="nav-link" href="/#classes">Classes</a></li>
+        {% elif s == "gallery" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:gallery' %}">Gallery</a></li>
+        {% elif s == "bmi" %}<li class="nav-item"><a class="nav-link" href="/#bmi">BMI</a></li>
+        {% elif s == "join" %}<li class="nav-item"><a class="nav-link" href="/#contact">Contact</a></li>{% endif %}
+      {% endfor %}
+    </ul>
+    <button class="icon-btn ms-auto ms-lg-0" data-theme-toggle aria-label="Theme"></button>
+    <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-sm d-none d-sm-inline-block">Login</a>
+    <a href="/#join" class="btn btn-gym btn-sm">Join now</a>
+  </div>
+</nav>
+
+{% block page %}
+{% block hero %}{% endblock %}
+{% for s in sections %}{% with "website/sections/"|add:s|add:".html" as part %}{% include part %}{% endwith %}{% endfor %}
+{% endblock %}
+
+<footer class="site-footer py-4"><div class="container d-flex justify-content-between small text-muted flex-wrap gap-2">
+  <span>© {% now "Y" %} {{ gym.name }}</span>
+  <span class="d-flex gap-3 align-items-center">{{ gym.tagline }}
+    {% if gym.facebook %}<a href="{{ gym.facebook }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>{% endif %}
+    {% if gym.instagram %}<a href="{{ gym.instagram }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>{% endif %}</span></div></footer>
+<div class="modal fade" id="lightbox" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content bg-transparent border-0 text-center">
+  <img id="lightboxImg" class="img-fluid rounded" alt=""><div id="lightboxCap" class="text-white mt-2 small"></div></div></div></div>
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  const nav = document.getElementById("siteNav");
+  addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 40));
+  const lb = document.getElementById("lightbox");
+  if (lb) {
+    const m = new bootstrap.Modal(lb);
+    document.querySelectorAll("[data-lightbox]").forEach(img => img.addEventListener("click", () => {
+      lightboxImg.src = img.dataset.full || img.src; lightboxCap.textContent = img.alt || ""; m.show();
+    }));
+  }
+  const bW = document.getElementById("bW");
+  if (bW) {
+    const bH = document.getElementById("bH"), bA = document.getElementById("bA"), bOut = document.getElementById("bOut");
+    function bmi() {
+      const r = GYM.bmi(+bW.value, +bH.value);
+      if (!r) return;
+      bOut.textContent = r.bmi; bOut.style.color = r.color; bLabel.textContent = r.label;
+      const bmr = GYM.bmr(+bW.value, +bH.value, +bA.value, "M");
+      bCal.textContent = bmr ? `≈ ${Math.round(bmr * 1.55)} kcal/day to maintain (moderately active)` : "";
+    }
+    [bW, bH, bA].forEach(e => e.addEventListener("input", bmi)); bmi();
+  }
+})();
+</script>
+{% block layout_js %}{% endblock %}
+{% endblock %}

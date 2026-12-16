@@ -1,0 +1,12 @@
+{% load gym_tags %}
+{% if testimonials %}
+<section class="section" id="testimonials"><div class="container">
+  <div class="text-center mb-4" data-aos="fade-up"><div class="section-kicker">Testimonials</div><h2 class="section-title">What members say</h2></div>
+  <div id="testi" class="carousel slide" data-bs-ride="carousel" data-aos="fade-up"><div class="carousel-inner">
+    {% for t in testimonials %}<div class="carousel-item {% if forloop.first %}active{% endif %}"><div class="card p-5 text-center mx-auto" style="max-width:700px">
+      <i class="bi bi-quote display-4 text-primary-gym"></i><p class="fs-5">{{ t.text }}</p><b>— {{ t.name }}</b></div></div>{% endfor %}
+  </div>
+  <button class="carousel-control-prev" type="button" data-bs-target="#testi" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+  <button class="carousel-control-next" type="button" data-bs-target="#testi" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button></div>
+</div></section>
+{% endif %}

@@ -13,7 +13,8 @@ There's a 1-minute walkthrough video at `docs/demo.mp4`, and screenshots in `doc
 - **Members:** auto IDs, webcam photo, Province → District address, custom fields, and live search with skeleton loading. Also Excel/PDF export, Excel import, an ID card with QR, body tracking, freeze, transfer and a member portal.
 - **Plans:** any duration, shift or gender. Includes coupons, festival offers, one-click renew and upgrade/downgrade with pro-rata credit.
 - **Payments:** partial payments and dues, A4 and 80 mm receipts (amount in words in English **and correctly shaped Nepali**), refunds, daily cash closing, and eSewa/Khalti checkout.
-- **Attendance:** a check-in kiosk (search, QR camera, USB scanner) that blocks expired members, plus a heatmap, peak hours, staff attendance and **ZKTeco fingerprint sync**.
+- **Attendance & door:** a check-in kiosk (search, QR camera, USB QR/RFID card reader) that blocks expired members, plus a heatmap, peak hours and staff attendance. **ZKTeco door devices** (fingerprint, face or RFID card): punches become attendance, card numbers entered in the system are written to the device, and expired, on-hold or left members are disabled on the device so the door won't open for them.
+- **Plans keep running, holidays don't count:** a plan runs every day whether the member comes or not. **Gym holidays** (Dashain, Tihar...) push back every plan that covers them, and **hold/freeze** gives back days a member told you they can't come.
 
 **Training & community**
 - **Workouts:** an exercise library (40 exercises), a day-wise workout builder, a **Nepali-food diet builder** (dal bhat, dhido, sattu…) and assignment to members.
@@ -29,10 +30,11 @@ There's a 1-minute walkthrough video at `docs/demo.mp4`, and screenshots in `doc
 - **Reports:** every report exports to Excel and PDF.
 
 **Platform**
-- **Public website:** particles, typing effect, pricing cards, trainer flip cards, class timetable, gallery, BMI calculator and lead capture.
+- **Public website:** choice of layouts, particles, typing effect, pricing cards, trainer flip cards, class timetable, gallery, BMI calculator and lead capture.
 - **REST API** (`/api/v1/`, token auth) for a future Android app: members, plans, payments, check-in, classes and `/me/`.
 - **PWA:** installable on phones, with an offline page.
-- **SaaS mode:** one installation serves many gyms. Each gym has its own subdomain and its own database, and the owner gets platform billing.
+- **Multi-vendor (SaaS) mode:** one installation serves many gyms. The super admin adds gyms and the system generates each owner's login, which the owner must change on first login. Each gym has its own subdomain, database and upload folder, and the platform bills owners monthly.
+- **Every gym's website looks different:** 4 layouts, colour presets or custom colours, a heading font, light or dark mode, and section order. Photo **gallery albums** can be shared by link.
 - **Security & Nepali support:** six roles, login lockout, activity log, soft delete, daily backups with restore, Nepali UI and a BS date picker on every date field.
 
 ## Install (Windows)
@@ -53,7 +55,7 @@ Open http://127.0.0.1:8000. The demo logins are:
 ## Run at the gym (offline)
 - Run `create_shortcut.bat` once. It creates a **Gym System** icon on the desktop that starts `start_gym.bat`.
 - Schedule `run_daily.bat` in Task Scheduler. It sends reminders, birthday and festival greetings, maintenance and stock alerts, and makes a backup.
-- If you have a ZKTeco device, schedule `manage.py sync_biometric` every 10 minutes.
+- If you have a ZKTeco door device, schedule `manage.py sync_biometric` every 5-10 minutes. It pulls punches and pushes who may open the door. Renewals and holds also update the door within seconds while the app is running.
 
 See **[docs/DEPLOY.md](docs/DEPLOY.md)** for PythonAnywhere, Render, a VPS and SaaS mode.
 

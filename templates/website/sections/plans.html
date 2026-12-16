@@ -1,0 +1,17 @@
+{% load gym_tags %}
+{% if plans %}<section class="section" id="plans"><div class="container">
+  <div class="text-center mb-5" data-aos="fade-up"><div class="section-kicker">Membership</div><h2 class="section-title">Pick your plan</h2></div>
+  <div class="row g-4 justify-content-center">{% for p in plans %}
+    <div class="col-sm-6 col-lg-4 col-xl-3" data-aos="zoom-in-up" data-aos-delay="{% widthratio forloop.counter0 1 80 %}">
+      <div class="card price-card card-hover {% if p.is_featured %}featured{% endif %}" data-tilt>
+        {% if p.is_featured %}<div class="ribbon">POPULAR</div>{% endif %}
+        <span class="badge mb-2" style="background:{{ p.color }}">{{ p.category }}</span>
+        <h4>{{ p.name }}</h4>
+        <div class="price" style="color:{{ p.color }}">{{ p.price|money }}</div>
+        <div class="text-muted small mb-3">/ {{ p.duration_label }}{% if p.gender == 'F' %} · Ladies{% endif %}{% if p.shift != 'any' %} · {{ p.get_shift_display }}{% endif %}</div>
+        <ul>{% for f in p.features %}<li><i class="bi bi-check2-circle"></i>{{ f }}</li>{% endfor %}</ul>
+        <a href="#join" class="btn btn-gym w-100 mt-2" onclick="var s=document.getElementById('id_interested_plan');if(s)s.value='{{ p.pk }}'">Choose</a>
+      </div>
+    </div>{% endfor %}
+  </div>
+</div></section>{% endif %}

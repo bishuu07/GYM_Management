@@ -1,0 +1,16 @@
+{% extends "website/site_base.html" %}
+{% block title %}{{ album.title }}{% endblock %}
+{% block page %}
+<section class="section page-top"><div class="container">
+  <a href="{% url 'website:gallery' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> All albums</a>
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mt-2 mb-4">
+    <div>{% if not album.is_public %}<span class="badge text-bg-warning mb-2">Private - only staff can see this</span>{% endif %}
+      <h1 class="section-title mb-1">{{ album.title }}</h1>
+      {% if album.event_date %}<div class="text-muted small"><i class="bi bi-calendar-event"></i> {{ album.event_date|date:"j F Y" }} · {{ images|length }} photo{{ images|length|pluralize }}</div>{% endif %}
+      {% if album.description %}<p class="text-muted mt-2 mb-0" style="max-width:720px">{{ album.description|linebreaksbr }}</p>{% endif %}</div>
+    {% include "website/_share.html" with url=share_url title=album.title %}
+  </div>
+  <div class="gallery-grid">{% for g in images %}<figure class="gallery-wrap m-0"><img src="{{ g.image.url }}" alt="{{ g.caption }}" class="gallery-img" loading="lazy" data-lightbox>{% if g.caption %}<figcaption>{{ g.caption }}</figcaption>{% endif %}</figure>
+  {% empty %}<p class="text-muted">No photos in this album yet.</p>{% endfor %}</div>
+</div></section>
+{% endblock %}

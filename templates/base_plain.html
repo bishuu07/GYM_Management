@@ -1,11 +1,11 @@
 {% load static i18n %}<!doctype html>
-<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="dark">
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="{% block theme %}dark{% endblock %}"{% block html_attrs %}{% endblock %}>
 <head>
   {% include "partials/head.html" %}
   <title>{% block title %}{{ gym.name }}{% endblock %} | {{ gym.name }}</title>
   {% block css %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 <div id="pageLoader"><div data-lottie="dumbbell" style="width:140px;height:140px"></div></div>
 {% block body %}{% endblock %}
 {% include "partials/scripts.html" %}

@@ -24,9 +24,18 @@ class StaffForm(forms.ModelForm):
     class Meta:
         model = Staff
         fields = ["name", "photo", "phone", "email", "role", "branch", "user", "specialization", "certificates",
-                  "bio", "salary", "pt_commission_percent", "shift", "join_date", "show_on_website", "is_active"]
+                  "bio", "salary", "pt_commission_percent", "shift", "join_date", "show_on_website", "is_active",
+                  "biometric_id"]
         widgets = {"join_date": forms.DateInput(attrs={"type": "date"}),
                    "certificates": forms.Textarea(attrs={"rows": 2}), "bio": forms.Textarea(attrs={"rows": 2})}
+
+    def clean_biometric_id(self):
+        from members.models import Member
+
+        bid = self.cleaned_data.get("biometric_id")
+        if bid and Member.all_objects.filter(biometric_id=bid).exists():
+            raise forms.ValidationError("This device user ID belongs to a member.")
+        return bid
 
 
 class SalaryForm(forms.ModelForm):
@@ -59,6 +68,10 @@ def staff_form(request, pk=None):
     form = StaffForm(request.POST or None, request.FILES or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         s = form.save()
+        if "is_active" in form.changed_data or "name" in form.changed_data:
+            from attendance.biometric import queue_push
+
+            queue_push(s)  # left staff -> door shut; returned -> open
         log_activity(request.user, "updated" if pk else "created", s)
         messages.success(request, "Staff saved.")
         return redirect("trainers:detail", pk=s.pk)
@@ -156,3 +169,15 @@ def staff_checkin(request, pk):
             StaffAttendance.objects.create(staff=s)
             messages.success(request, f"{s.name} checked in.")
     return redirect("trainers:list")
+
+
+@role_required("manager")
+def send_to_device(request, pk):
+    s = get_object_or_404(Staff, pk=pk)
+    if request.method == "POST":
+        from attendance.biometric import send_to_devices
+        from members.views import _device_messages
+
+        _device_messages(request, s, send_to_devices(s))
+        log_activity(request.user, "sent to door device", s, f"ID {s.biometric_id}")
+    return redirect("trainers:detail", pk=pk)

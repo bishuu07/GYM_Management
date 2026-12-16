@@ -1,0 +1,15 @@
+{% load gym_tags %}
+{% if trainers %}
+<section class="section" id="trainers"><div class="container">
+  <div class="text-center mb-5" data-aos="fade-up"><div class="section-kicker">Coaches</div><h2 class="section-title">Meet the trainers</h2></div>
+  <div class="row g-4">{% for t in trainers %}
+    <div class="col-sm-6 col-lg-3" data-aos="flip-left" data-aos-delay="{% widthratio forloop.counter0 1 100 %}">
+      <div class="flip" tabindex="0"><div class="flip-inner">
+        <div class="flip-front card">{% if t.photo %}<img src="{{ t.photo.url }}" alt="{{ t.name }}">{% else %}<div class="h-100 d-grid display-1 text-muted" style="place-items:center"><i class="bi bi-person"></i></div>{% endif %}
+          <div class="cap"><h4 class="mb-0">{{ t.name }}</h4><small>{{ t.specialization|default:"Trainer" }}</small></div></div>
+        <div class="flip-back card"><h4>{{ t.name }}</h4><p class="small text-muted">{{ t.bio|default:t.specialization }}</p>{% if t.certificates %}<p class="small">{{ t.certificates|linebreaksbr }}</p>{% endif %}</div>
+      </div></div>
+    </div>{% endfor %}
+  </div>
+</div></section>
+{% endif %}

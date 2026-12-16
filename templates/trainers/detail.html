@@ -4,13 +4,17 @@
 <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
   <div><a href="{% url 'trainers:list' %}" class="small text-muted"><i class="bi bi-arrow-left"></i> Staff</a><h1 class="page-title">{{ s.name }}</h1>
     <p class="page-sub mb-0">{{ s.get_role_display }} · {{ s.branch }} · joined {{ s.join_date|gdate }}</p></div>
-  {% if user|has_role:"manager" %}<a href="{% url 'trainers:edit' s.pk %}" class="btn btn-outline-light"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+  {% if user|has_role:"manager" %}<div class="d-flex gap-2">
+    <button class="btn btn-gym" data-enroll><i class="bi bi-fingerprint"></i> Enroll fingerprint</button>
+    <form method="post" action="{% url 'trainers:send_to_device' s.pk %}">{% csrf_token %}<button class="btn btn-outline-light" title="Create on the door device without a finger (card / face)"><i class="bi bi-cloud-upload"></i> Send to device</button></form>
+    <a href="{% url 'trainers:edit' s.pk %}" class="btn btn-outline-light"><i class="bi bi-pencil"></i> Edit</a></div>{% endif %}
 </div>
 <div class="row g-3">
   <div class="col-lg-4" data-aos="fade-right"><div class="card p-4 text-center">
     {% if s.photo %}<img src="{{ s.photo.url }}" class="avatar avatar-lg mx-auto" alt="">{% else %}<span class="avatar avatar-lg mx-auto"><i class="bi bi-person"></i></span>{% endif %}
     <div class="small mt-3 text-start">
       <p class="mb-1"><i class="bi bi-telephone text-primary-gym"></i> {{ s.phone }}</p>
+      <p class="mb-1"><i class="bi bi-fingerprint text-primary-gym"></i> {% if s.biometric_id %}Door device user ID <b>{{ s.biometric_id }}</b>{% else %}<span class="text-muted">Not on the door device</span>{% endif %}</p>
       {% if s.specialization %}<p class="mb-1"><i class="bi bi-award text-primary-gym"></i> {{ s.specialization }}</p>{% endif %}
       {% if s.certificates %}<p class="mb-1 text-muted">{{ s.certificates|linebreaksbr }}</p>{% endif %}
       {% if user|has_role:"manager,accountant" %}<p class="mb-1">Salary: <b>{{ s.salary|money }}</b> · PT commission {{ s.pt_commission_percent|floatformat:0 }}%</p>
@@ -32,7 +36,8 @@
       {% empty %}<tr><td colspan="8" class="text-muted">No salary records.</td></tr>{% endfor %}</tbody></table></div></div>
     {% endif %}
     <div class="card" data-aos="fade-up"><div class="card-header">Recent attendance</div><table class="table table-sm">
-      {% for a in attendance %}<tr><td>{{ a.date|gdate }}</td><td>{{ a.check_in|time:"H:i" }} → {{ a.check_out|time:"H:i"|default:"…" }}</td></tr>{% empty %}<tr><td class="text-muted">No records.</td></tr>{% endfor %}</table></div>
+      {% for a in attendance %}<tr><td>{{ a.date|gdate }}</td><td>{{ a.check_in|time:"H:i" }} → {{ a.check_out|time:"H:i"|default:"…" }}</td><td class="text-muted small">{% if a.method == "bio" %}<i class="bi bi-fingerprint"></i> door{% endif %}</td></tr>{% empty %}<tr><td class="text-muted">No records.</td></tr>{% endfor %}</table></div>
   </div>
 </div>
+{% if user|has_role:"manager" %}{% url 'attendance:enroll' 'staff' s.pk as enroll_url %}{% include "partials/enroll_modal.html" with person_name=s.name auto=request.GET.enroll %}{% endif %}
 {% endblock %}

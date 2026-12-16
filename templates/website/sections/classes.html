@@ -1,0 +1,12 @@
+{% load gym_tags %}
+{% if timetable %}
+<section class="section" id="classes"><div class="container">
+  <div class="text-center mb-5" data-aos="fade-up"><div class="section-kicker">Group classes</div><h2 class="section-title">Weekly timetable</h2></div>
+  <div class="card p-2" data-aos="zoom-in"><div class="table-responsive"><table class="table timetable mb-0" style="min-width:760px">
+    <thead><tr><th></th>{% for d in timetable.days %}<th class="text-center">{{ d|date:"l" }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in timetable.rows %}<tr><td class="small text-muted fw-semibold">{{ row.time|time:"H:i" }}</td>
+      {% for cell in row.cells %}<td class="p-1">{% for it in cell %}<div class="tt-slot" style="--c:{{ it.c.color }}"><b>{{ it.c.name }}</b><small class="d-block text-muted">{{ it.c.start_time|time:"H:i" }}-{{ it.c.end_time|time:"H:i" }}{% if it.c.trainer %} · {{ it.c.trainer.name }}{% endif %}</small></div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div></div>
+  <p class="text-center small text-muted mt-2">Members book classes from their member portal.</p>
+</div></section>
+{% endif %}

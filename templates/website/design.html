@@ -1,0 +1,107 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Website design{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/site.css' %}">{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
+  <div><h1 class="page-title">Website design</h1>
+    <p class="page-sub mb-0">Make your public website look like <b>your</b> gym: layout, colours, font and which sections to show.</p></div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'website:gallery_manage' %}" class="btn btn-outline-light"><i class="bi bi-images"></i> Gallery</a>
+    <a href="{% url 'website:home' %}" target="_blank" class="btn btn-outline-light"><i class="bi bi-box-arrow-up-right"></i> View website</a>
+  </div>
+</div>
+{% if not gym.feature_website %}<div class="alert alert-warning">The public website is switched off. Turn on <b>Public website</b> in <a href="{% url 'gymsettings:settings' %}">Gym settings → Feature switches</a>.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" novalidate id="designForm">{% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+
+  <div class="card p-4 mb-3" data-aos="fade-up">
+    <h5 class="mb-1">1. Layout</h5><p class="small text-muted">How the home page is arranged. Use <b>Preview</b> to see one with your own content before saving.</p>
+    <div class="layout-pick">{% for key, label, info in layouts %}
+      <label class="layout-card">
+        <input type="radio" name="site_layout" value="{{ key }}" {% if form.site_layout.value == key %}checked{% endif %}>
+        {% if key == "classic" %}<div class="mock"><i style="width:40%;height:6px"></i><i class="p" style="width:70%;height:16px;margin-top:14px"></i><i style="width:55%;height:6px"></i><div class="d-flex gap-1 mt-2"><i class="p" style="width:30px;height:9px"></i><i style="width:30px;height:9px"></i></div></div>
+        {% elif key == "minimal" %}<div class="mock mock-minimal"><i style="width:30%;height:5px"></i><i style="width:60%;height:14px"></i><i style="width:45%;height:5px"></i><i class="p" style="width:34px;height:9px;border-radius:9px"></i></div>
+        {% elif key == "split" %}<div class="mock mock-split"><div><i style="width:50%;height:5px"></i><i class="p" style="width:85%;height:14px"></i><i style="width:70%;height:5px"></i><i class="p" style="width:34px;height:9px"></i></div><div><i style="height:100%;background:linear-gradient(135deg,var(--primary),var(--secondary))"></i></div></div>
+        {% else %}<div class="mock mock-showcase"><i style="width:70%;height:18px"></i><i style="width:45%;height:5px"></i><div class="d-flex gap-1"><i style="width:30px;height:9px"></i><i style="width:30px;height:9px"></i></div></div>{% endif %}
+        <div class="d-flex justify-content-between align-items-center mt-2"><b>{{ label }}{% if key == "classic" %} <small class="text-muted fw-normal">(default)</small>{% endif %}</b>
+          <a href="{% url 'website:home' %}?layout={{ key }}" target="_blank" class="small" onclick="event.stopPropagation()">Preview <i class="bi bi-box-arrow-up-right"></i></a></div>
+        <div class="small text-muted mt-1">{{ info }}</div>
+      </label>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card p-4 mb-3" data-aos="fade-up">
+    <h5 class="mb-1">2. Colours & font</h5><p class="small text-muted">Pick a ready-made palette, or choose <b>Custom colours</b> and set your own brand colours.</p>
+    <input type="hidden" name="site_palette" id="id_site_palette" value="{{ form.site_palette.value }}">
+    <div class="swatches mb-3">{% for key, p in palettes.items %}
+      <button type="button" class="swatch {% if form.site_palette.value == key %}active{% endif %}" data-palette="{{ key }}" data-colors="{{ p.1 }},{{ p.2 }},{{ p.3 }}">
+        <span style="background:{{ p.1 }}"></span><span style="background:{{ p.2 }}"></span><span style="background:{{ p.3 }}"></span> {{ p.0 }}</button>{% endfor %}
+      <button type="button" class="swatch {% if form.site_palette.value == 'custom' %}active{% endif %}" data-palette="custom"><i class="bi bi-palette fs-5"></i> Custom colours</button>
+    </div>
+    <div class="row">
+      {% include "partials/field.html" with field=form.primary_color col="col-4 col-md-2" %}
+      {% include "partials/field.html" with field=form.secondary_color col="col-4 col-md-2" %}
+      {% include "partials/field.html" with field=form.accent_color col="col-4 col-md-2" %}
+      {% include "partials/field.html" with field=form.site_font col="col-md-3" %}
+      {% include "partials/field.html" with field=form.site_mode col="col-md-3" %}
+    </div>
+  </div>
+
+  <div class="card p-4 mb-3" data-aos="fade-up">
+    <h5 class="mb-1">3. Words & pictures</h5>
+    <div class="row">
+      {% include "partials/field.html" with field=form.hero_headline %}
+      {% include "partials/field.html" with field=form.tagline %}
+      {% include "partials/field.html" with field=form.about col="col-12" %}
+      {% include "partials/field.html" with field=form.logo %}
+      {% include "partials/field.html" with field=form.hero_image %}
+    </div>
+  </div>
+
+  <div class="card p-4 mb-3" data-aos="fade-up">
+    <h5 class="mb-1">4. Sections</h5><p class="small text-muted">Tick what to show on the home page and use the arrows to change the order.</p>
+    {{ form.site_sections }}
+    <ul class="list-unstyled section-order mb-0" id="sectionList" style="max-width:520px">{% for key, label, on in sections %}
+      <li data-key="{{ key }}" class="{% if not on %}off{% endif %}">
+        <input class="form-check-input m-0" type="checkbox" id="sec_{{ key }}" {% if on %}checked{% endif %}>
+        <label for="sec_{{ key }}" class="mb-0">{{ label }}</label>
+        <span class="ms-auto"><button type="button" class="btn btn-sm btn-outline-light" data-move="-1" aria-label="Move {{ label }} up"><i class="bi bi-arrow-up"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-light" data-move="1" aria-label="Move {{ label }} down"><i class="bi bi-arrow-down"></i></button></span>
+      </li>{% endfor %}
+    </ul>
+  </div>
+
+  <button class="btn btn-gym px-4"><i class="bi bi-check2-circle"></i> Save design</button>
+</form>
+{% endblock %}
+{% block js %}
+<script>
+(function () {
+  const pal = document.getElementById("id_site_palette");
+  const inputs = ["primary", "secondary", "accent"].map(n => document.getElementById("id_" + n + "_color"));
+  const swatches = document.querySelectorAll("[data-palette]");
+  function mark(key) { pal.value = key; swatches.forEach(s => s.classList.toggle("active", s.dataset.palette === key)); }
+  swatches.forEach(s => s.addEventListener("click", () => {
+    mark(s.dataset.palette);
+    if (s.dataset.colors) s.dataset.colors.split(",").forEach((c, i) => inputs[i].value = c);
+  }));
+  inputs.forEach(i => i.addEventListener("input", () => mark("custom")));
+
+  const list = document.getElementById("sectionList"), hidden = document.getElementById("id_site_sections");
+  function sync() {
+    hidden.value = [...list.children].filter(li => li.querySelector("input").checked).map(li => li.dataset.key).join(",");
+    [...list.children].forEach(li => li.classList.toggle("off", !li.querySelector("input").checked));
+  }
+  list.addEventListener("change", sync);
+  list.addEventListener("click", e => {
+    const b = e.target.closest("[data-move]"); if (!b) return;
+    const li = b.closest("li");
+    if (b.dataset.move === "-1" && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+    if (b.dataset.move === "1" && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+    sync(); b.focus();
+  });
+  sync();
+})();
+</script>
+{% endblock %}

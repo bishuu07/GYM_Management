@@ -3,7 +3,8 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
   <div><h1 class="page-title">Plans & offers</h1><p class="page-sub mb-0">Any duration, price, shift or category - shown on the public website too.</p></div>
-  {% if user|has_role:"manager" %}<div class="d-flex gap-2"><a href="{% url 'plans:coupon_add' %}" class="btn btn-outline-light"><i class="bi bi-ticket-perforated"></i> New offer</a>
+  {% if user|has_role:"manager" %}<div class="d-flex gap-2"><a href="{% url 'plans:holidays' %}" class="btn btn-outline-light"><i class="bi bi-calendar-x"></i> Gym holidays</a>
+    <a href="{% url 'plans:coupon_add' %}" class="btn btn-outline-light"><i class="bi bi-ticket-perforated"></i> New offer</a>
     <a href="{% url 'plans:add' %}" class="btn btn-gym"><i class="bi bi-plus-lg"></i> New plan</a></div>{% endif %}
 </div>
 <div class="row g-4">

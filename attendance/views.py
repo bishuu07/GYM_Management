@@ -7,13 +7,14 @@ from django.db.models import Count, Q
 from django.db.models.functions import ExtractHour
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.utils import STAFF, role_required
 from branches.middleware import default_branch, for_branch
 from gymsettings.nepal import bs_str
-from members.models import Member
+from members.models import Member, normalize_card
 from reports.exporting import export_response
 
 from .models import Attendance
@@ -30,7 +31,10 @@ def _find_member(request, value):
         return qs.filter(qr_token=uuid.UUID(value)).first()
     except ValueError:
         pass
-    return (qs.filter(member_id__iexact=value).first() or qs.filter(phone=value[-10:]).first())
+    card = normalize_card(value)  # USB RFID reader at the kiosk types the card number + Enter
+    return (qs.filter(member_id__iexact=value).first()
+            or (card and qs.filter(card_number=card).first())
+            or qs.filter(phone=value[-10:]).first())
 
 
 def _member_payload(m):
@@ -71,6 +75,8 @@ def check_in(request):
         m = for_branch(Member.objects.all(), request).filter(pk=request.POST["member"]).first()
     if m is None:
         m = _find_member(request, request.POST.get("code"))
+        if m is not None and m.card_number and normalize_card(request.POST.get("code")) == m.card_number:
+            method = "card"
     if m is None:
         return JsonResponse({"ok": False, "result": "notfound", "message": "Member not found"}, status=404)
 
@@ -137,3 +143,55 @@ def live_count(request):
     today = timezone.localdate()
     return JsonResponse({"inside": for_branch(Attendance.objects.filter(date=today, check_out__isnull=True),
                                               request).count()})
+
+
+@require_POST
+@role_required("manager", "receptionist")
+def enroll_start(request, kind, pk):
+    """Tell the door device to start fingerprint enrolment for a member / staff. JSON for the enrol popup."""
+    from django.shortcuts import get_object_or_404
+
+    from accounts.utils import log_activity
+    from trainers.models import Staff
+
+    from .biometric import start_enroll
+    from .models import EnrollJob
+
+    if kind == "staff":
+        if not request.user.has_role("manager"):
+            return JsonResponse({"error": "Only a manager can enrol staff."}, status=403)
+        person = get_object_or_404(Staff, pk=pk)
+    else:
+        person = get_object_or_404(Member, pk=pk)
+        person.refresh_status()
+    try:
+        finger = int(request.POST.get("finger", 6))
+    except ValueError:
+        finger = 6
+    if finger not in dict(EnrollJob.FINGERS):
+        finger = 6
+    try:
+        job = start_enroll(person, finger)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    log_activity(request.user, "fingerprint enrol", person, f"device ID {person.biometric_id}")
+    return JsonResponse(_job_json(job))
+
+
+@role_required("manager", "receptionist")
+def enroll_status(request, pk):
+    from django.shortcuts import get_object_or_404
+
+    from .models import EnrollJob
+
+    job = get_object_or_404(EnrollJob.objects.select_related("device"), pk=pk)
+    if job.is_stale:
+        job.status, job.message = EnrollJob.FAILED, "The device stopped answering. Try again."
+        job.save(update_fields=["status", "message"])
+    return JsonResponse(_job_json(job))
+
+
+def _job_json(job):
+    return {"job": job.pk, "status": job.status, "message": job.message, "device": job.device.name,
+            "user_id": job.person.biometric_id, "finger": job.get_finger_display(),
+            "status_url": reverse("attendance:enroll_status", args=[job.pk])}

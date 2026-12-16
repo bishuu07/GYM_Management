@@ -1,0 +1,16 @@
+{% extends "website/site_base.html" %}
+{% block hero %}
+<header class="hero-minimal">
+  <div class="container text-center">
+    <div class="section-kicker" data-aos="fade-down">{{ gym.address|default:"Welcome" }}</div>
+    <h1 class="display-font" data-aos="fade-up">{{ gym.name }}</h1>
+    {% if gym.hero_headline %}<p class="lead-head" data-aos="fade-up" data-aos-delay="80">{{ gym.hero_headline }}</p>{% endif %}
+    <p class="text-muted mx-auto" style="max-width:560px" data-aos="fade-up" data-aos-delay="120">{{ gym.tagline }}</p>
+    <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap" data-aos="fade-up" data-aos-delay="160">
+      <a href="#join" class="btn btn-gym px-4">Book a free trial</a>
+      <a href="#plans" class="btn btn-outline-light px-4">Membership plans</a>
+    </div>
+    {% if gym.hero_image %}<img src="{{ gym.hero_image.url }}" alt="{{ gym.name }}" class="hero-minimal-img" data-aos="zoom-in" data-aos-delay="200">{% endif %}
+  </div>
+</header>
+{% endblock %}

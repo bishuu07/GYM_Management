@@ -9,12 +9,14 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import get_random_string
 from openpyxl import load_workbook
 
 from accounts.models import User
 from accounts.utils import FRONT_DESK, STAFF, log_activity, role_required
+from attendance.biometric import queue_push
 from branches.middleware import for_branch
 from branches.models import Branch
 from gymsettings.models import GymSettings
@@ -107,7 +109,7 @@ def member_create(request):
         member.refresh_status()
         notify_member(member, "welcome")
         messages.success(request, f"{member.full_name} added as {member.member_id}.")
-        return redirect("members:detail", pk=member.pk)
+        return _to_detail(request, member)
     return render(request, "members/form.html", {"form": form, "title": "Add member", "gym": gym,
                                                  "custom_keys": _custom_keys()})
 
@@ -120,11 +122,19 @@ def member_edit(request, pk):
         member = form.save(commit=False)
         member.custom_fields = _custom_fields(request)
         member.save()
+        if {"card_number", "biometric_id"} & set(form.changed_data):
+            queue_push(member)  # write the new card to the door device
         log_activity(request.user, "updated", member)
         messages.success(request, "Member updated.")
-        return redirect("members:detail", pk=member.pk)
+        return _to_detail(request, member)
     return render(request, "members/form.html", {"form": form, "title": f"Edit {member.full_name}",
                                                  "member": member, "custom_keys": _custom_keys(member)})
+
+
+def _to_detail(request, member):
+    """After saving: the profile, or (Save & enroll fingerprint) the profile with the enrol popup running."""
+    url = reverse("members:detail", args=[member.pk])
+    return redirect(url + "?enroll=1" if request.POST.get("enroll") else url)
 
 
 def _custom_keys(member=None):
@@ -170,6 +180,7 @@ def member_detail(request, pk):
         "plans": Plan.objects.filter(is_active=True),
         "branches": Branch.objects.filter(is_active=True).exclude(pk=member.branch_id),
         "freezes": member.freezes.order_by("-start_date")[:5],
+        "holiday_credits": member.holiday_credits.select_related("holiday").order_by("-holiday__start_date")[:5],
         "methods": Payment.METHODS,
         "wa_text": _wa_text(member, gym),
         "charges": [c for c in member.charges.filter(is_deleted=False)[:10]],
@@ -206,6 +217,7 @@ def member_delete(request, pk):
     if request.method == "POST":
         member.is_deleted = True
         member.save(update_fields=["is_deleted"])
+        queue_push(member)  # shut the door for them
         log_activity(request.user, "deleted", member)
         messages.success(request, f"{member.full_name} moved to trash.")
         return redirect("members:list")
@@ -220,6 +232,7 @@ def member_mark_left(request, pk):
         member.save(update_fields=["status"])
         if member.status != Member.LEFT:
             member.refresh_status()
+        queue_push(member)
         log_activity(request.user, "updated", member, f"status -> {member.status}")
     return redirect("members:detail", pk=pk)
 
@@ -256,7 +269,8 @@ def freeze(request, pk):
         fr.save()
         fr.apply()
         log_activity(request.user, "freeze", member, f"{fr.days} days")
-        messages.success(request, f"Membership frozen for {fr.days} days; expiry extended.")
+        messages.success(request, f"Membership on hold for {fr.days} days; expiry extended by "
+                                  f"{fr.credited_days} days.")
     else:
         messages.error(request, " ".join(form.non_field_errors()) or "Invalid freeze dates.")
     return redirect("members:detail", pk=pk)
@@ -431,3 +445,30 @@ def portal_training(request):
             if rows:
                 meals.append({"label": label, "rows": rows, "kcal": sum(r.calories for r in rows)})
     return render(request, "members/portal_training.html", {"m": member, "days": days, "meals": meals, **ctx})
+
+
+def _device_messages(request, person, results):
+    """Shared by members and staff: report a Send to door device attempt."""
+    bid = person.biometric_id
+    if not results:
+        messages.warning(request, f"Device user ID {bid} saved, but no active door device is set up "
+                                  "(Settings → Biometric devices).")
+        return
+    for dev, err in results:
+        if err:
+            messages.error(request, f"Could not reach {dev.name} at {dev.ip}:{dev.port} - {err}")
+        else:
+            messages.success(request, f"Sent to {dev.name} as user ID {bid}. Now on the device: Menu → User Mgt → "
+                                      f"All Users → ID {bid} → Edit → Fingerprint (or Face) and enrol.")
+
+
+@role_required("manager", "receptionist")
+def send_to_device(request, pk):
+    member = get_object_or_404(Member, pk=pk)
+    if request.method == "POST":
+        from attendance.biometric import send_to_devices
+
+        member.refresh_status()
+        _device_messages(request, member, send_to_devices(member))
+        log_activity(request.user, "sent to door device", member, f"ID {member.biometric_id}")
+    return redirect("members:detail", pk=pk)

@@ -1,0 +1,78 @@
+{# Fingerprint enrolment popup. Include with: enroll_url, person_name, auto (open + start right away). #}
+<style>
+  .fp-ring{width:132px;height:132px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:64px;
+    color:var(--secondary);border:3px solid var(--surface-strong);position:relative}
+  .fp-ring.waiting{animation:fpPulse 1.6s ease-in-out infinite;border-color:var(--secondary)}
+  .fp-ring.done{color:var(--success);border-color:var(--success)}
+  .fp-ring.failed{color:var(--primary);border-color:var(--primary)}
+  @keyframes fpPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,.45)}50%{box-shadow:0 0 0 18px rgba(0,229,255,0)}}
+  @media (prefers-reduced-motion:reduce){.fp-ring.waiting{animation:none}}
+</style>
+<div class="modal fade" id="enrollModal" tabindex="-1" data-bs-backdrop="static"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-fingerprint"></i> Enroll fingerprint · {{ person_name }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body text-center py-4">
+    <div id="fpPick">
+      <label class="form-label small text-muted" for="fpFinger">Which finger?</label>
+      <select id="fpFinger" class="form-select mb-3 mx-auto" style="max-width:240px">
+        <option value="6" selected>Right index</option><option value="7">Right middle</option><option value="5">Right thumb</option>
+        <option value="3">Left index</option><option value="2">Left middle</option><option value="4">Left thumb</option>
+        <option value="8">Right ring</option><option value="1">Left ring</option>
+      </select>
+      <p class="small text-muted mb-0">Tip: enrol two fingers (e.g. right and left index) in case one is cut or dirty.</p>
+    </div>
+    <div id="fpRun" hidden>
+      <div class="fp-ring" id="fpRing"><i class="bi bi-fingerprint" id="fpIcon"></i></div>
+      <h5 class="mt-3 mb-1" id="fpTitle">Connecting to the device…</h5>
+      <p class="text-muted small mb-0" id="fpText">&nbsp;</p>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal" id="fpClose">Close</button>
+    <button type="button" class="btn btn-gym" id="fpStart"><i class="bi bi-fingerprint"></i> Start on device</button>
+  </div>
+</div></div></div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const el = document.getElementById("enrollModal"), modal = bootstrap.Modal.getOrCreateInstance(el);
+  const $ = (id) => document.getElementById(id);
+  const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "{{ csrf_token }}";
+  let timer = null;
+
+  function show(state, title, text) {
+    $("fpPick").hidden = true; $("fpRun").hidden = false;
+    $("fpRing").className = "fp-ring " + state;
+    $("fpIcon").className = "bi " + (state === "done" ? "bi-check-circle-fill" : state === "failed" ? "bi-x-circle-fill" : "bi-fingerprint");
+    $("fpTitle").textContent = title; $("fpText").textContent = text || " ";
+    $("fpStart").hidden = state === "waiting" || state === "starting";
+    $("fpStart").innerHTML = state === "done" ? '<i class="bi bi-plus"></i> Enrol another finger' : '<i class="bi bi-arrow-repeat"></i> Try again';
+  }
+  function reset() { clearTimeout(timer); $("fpPick").hidden = false; $("fpRun").hidden = true; $("fpStart").hidden = false;
+    $("fpStart").innerHTML = '<i class="bi bi-fingerprint"></i> Start on device'; }
+
+  function render(j) {
+    if (j.status === "starting") show("starting", "Connecting to " + j.device + "…", "Device user ID " + j.user_id);
+    else if (j.status === "waiting") show("waiting", "Go to " + j.device + " now",
+      "Press the " + j.finger.toLowerCase() + " finger on the scanner 3 times (lift it between presses).");
+    else if (j.status === "done") show("done", "Fingerprint registered", j.message);
+    else show("failed", "Not registered", j.message);
+    if (j.status === "starting" || j.status === "waiting") timer = setTimeout(() => poll(j.status_url), 1500);
+  }
+  function poll(url) {
+    fetch(url, {headers: {"X-Requested-With": "fetch"}}).then(r => r.json()).then(render)
+      .catch(() => { timer = setTimeout(() => poll(url), 3000); });
+  }
+  function start() {
+    if ($("fpRun").hidden === false && $("fpRing").classList.contains("done")) { reset(); return; }  // pick next finger
+    show("starting", "Connecting to the device…");
+    const body = new URLSearchParams({finger: $("fpFinger").value});
+    fetch("{{ enroll_url }}", {method: "POST", body, headers: {"X-CSRFToken": csrf}})
+      .then(r => r.json()).then(j => j.error ? show("failed", "Could not start", j.error) : render(j))
+      .catch(() => show("failed", "Could not start", "The server did not answer."));
+  }
+  $("fpStart").addEventListener("click", start);
+  el.addEventListener("hidden.bs.modal", () => { const wasDone = $("fpRing").classList.contains("done"); reset(); if (wasDone) location.reload(); });
+  document.querySelectorAll("[data-enroll]").forEach(b => b.addEventListener("click", (e) => { e.preventDefault(); reset(); modal.show(); }));
+  {% if auto %}reset(); modal.show(); start();
+  history.replaceState(null, "", location.pathname);{% endif %}
+});
+</script>

@@ -5,7 +5,7 @@ from payments.models import Payment
 from plans.models import Coupon, Plan
 from trainers.models import Staff
 
-from .models import BodyMeasurement, Freeze, Member
+from .models import BodyMeasurement, Freeze, Member, normalize_card
 
 DATE = forms.DateInput(attrs={"type": "date"})
 
@@ -25,7 +25,7 @@ class MemberForm(forms.ModelForm):
         fields = [
             "full_name", "gender", "dob", "phone", "email", "photo", "branch",
             "province", "district", "municipality", "ward", "tole", "id_number",
-            "emergency_name", "emergency_phone", "blood_group", "medical_notes", "goal", "trainer", "biometric_id",
+            "emergency_name", "emergency_phone", "blood_group", "medical_notes", "goal", "trainer", "biometric_id", "card_number",
             "joined_date", "notes",
         ]
         widgets = {"dob": DATE, "joined_date": DATE, "medical_notes": forms.Textarea(attrs={"rows": 2}),
@@ -46,6 +46,23 @@ class MemberForm(forms.ModelForm):
     def clean_phone(self):
         phone = self.cleaned_data["phone"].replace(" ", "").replace("-", "")
         return phone[-10:]
+
+    def clean_biometric_id(self):
+        bid = self.cleaned_data.get("biometric_id")
+        if bid and Staff.objects.filter(biometric_id=bid).exists():
+            raise forms.ValidationError("This device user ID belongs to a staff member.")
+        return bid
+
+    def clean_card_number(self):
+        raw = (self.cleaned_data.get("card_number") or "").strip()
+        if not raw:
+            return None
+        card = normalize_card(raw)
+        if card is None:
+            raise forms.ValidationError("Enter the number printed on the card (digits only).")
+        if Member.all_objects.filter(card_number=card).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("This card is already given to another member.")
+        return card
 
     def clean_coupon_code(self):
         code = (self.cleaned_data.get("coupon_code") or "").strip().upper()

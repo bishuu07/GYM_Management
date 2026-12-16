@@ -131,7 +131,7 @@ def backup_restore(request):
 def devices(request):
     from django import forms as dj_forms
 
-    from attendance.biometric import sync_device
+    from attendance.biometric import push_access, sync_device
     from attendance.models import BiometricDevice
 
     class DeviceForm(dj_forms.ModelForm):
@@ -145,7 +145,9 @@ def devices(request):
             dev = BiometricDevice.objects.get(pk=request.POST["sync"])
             try:
                 ins, outs, unknown = sync_device(dev)
-                messages.success(request, f"{dev.name}: {ins} check-ins, {outs} check-outs."
+                on, off, added = push_access(dev)
+                messages.success(request, f"{dev.name}: {ins} check-ins, {outs} check-outs. Door: {on} enabled, "
+                                 f"{off} blocked, {added} cards added."
                                  + (f" Unknown device IDs: {', '.join(unknown)}" if unknown else ""))
             except Exception as exc:
                 messages.error(request, f"Could not reach {dev.name} at {dev.ip}:{dev.port} - {exc}")
