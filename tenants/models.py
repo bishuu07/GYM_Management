@@ -8,6 +8,9 @@ from django.utils import timezone
 
 
 class Tenant(models.Model):
+    PENDING, APPROVED = "pending", "approved"
+    STATUSES = [(PENDING, "Waiting for approval"), (APPROVED, "Approved")]
+
     slug = models.CharField(max_length=40, unique=True, validators=[RegexValidator(r"^[a-z0-9-]+$",
                             "Lowercase letters, numbers and dashes only")], help_text="Subdomain, e.g. powerhouse")
     name = models.CharField("Gym name", max_length=120)
@@ -20,10 +23,21 @@ class Tenant(models.Model):
     paid_until = models.DateField(default=date.today)
     trial_days = models.PositiveSmallIntegerField(default=14)
     is_active = models.BooleanField(default=True)
+    # A self-registered gym stays "pending" (no database, no login) until the platform admin approves it.
+    status = models.CharField(max_length=10, choices=STATUSES, default=APPROVED, db_index=True)
+    address = models.CharField(max_length=200, blank=True)
+    note = models.TextField("Message from owner", blank=True)
+    pending_password = models.CharField(max_length=128, blank=True, editable=False,
+                                         help_text="Hashed owner password, kept only until approval")
+    approved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
+
+    @property
+    def is_pending(self):
+        return self.status == self.PENDING
 
     def __str__(self):
         return f"{self.name} ({self.slug})"
@@ -40,13 +54,22 @@ class Tenant(models.Model):
     def is_paid(self):
         return self.paid_until >= timezone.localdate()
 
+    @property
+    def path_prefix(self):
+        return f"/g/{self.slug}"
+
     def url(self, request=None):
         if self.domain:
             return f"http://{self.domain}/"
-        port = ""
-        if request is not None and ":" in request.get_host():
-            port = ":" + request.get_host().split(":")[1]
-        return f"http://{self.slug}.{settings.SAAS_BASE_DOMAIN}{port}/"
+        scheme, port = "http", ""
+        if request is not None:
+            scheme = request.scheme
+            if ":" in request.get_host():
+                port = ":" + request.get_host().split(":")[1]
+        if settings.SAAS_ROUTING == "path":
+            host = request.get_host() if request is not None else settings.SAAS_BASE_DOMAIN
+            return f"{scheme}://{host}{self.path_prefix}/"
+        return f"{scheme}://{self.slug}.{settings.SAAS_BASE_DOMAIN}{port}/"
 
 
 class TenantInvoice(models.Model):

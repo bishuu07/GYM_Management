@@ -1,0 +1,10 @@
+{% extends "base_plain.html" %}
+{% block title %}Waiting for approval{% endblock %}
+{% block body %}
+<div class="auth-wrap"><div class="glass auth-card text-center animate__animated animate__fadeIn">
+  <i class="bi bi-hourglass-split display-2 text-warning"></i>
+  <h1>Waiting for approval</h1>
+  <p class="text-muted">{{ tenant.name }} has registered and is waiting for the platform admin to approve it.
+  You will be able to log in here as soon as it is approved.</p>
+</div></div>
+{% endblock %}

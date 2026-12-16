@@ -20,18 +20,18 @@ the sections are the same partials in the order the gym owner picked.{% endcomme
       <span class="display-font fs-3 text-body">{{ gym.name }}</span></a>
     <ul class="nav ms-auto d-none d-lg-flex">
       {% for s in gym.section_list %}
-        {% if s == "about" %}<li class="nav-item"><a class="nav-link" href="/#about">About</a></li>
-        {% elif s == "plans" %}<li class="nav-item"><a class="nav-link" href="/#plans">Plans</a></li>
-        {% elif s == "trainers" %}<li class="nav-item"><a class="nav-link" href="/#trainers">Trainers</a></li>
-        {% elif s == "classes" and gym.feature_classes %}<li class="nav-item"><a class="nav-link" href="/#classes">Classes</a></li>
+        {% if s == "about" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#about">About</a></li>
+        {% elif s == "plans" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#plans">Plans</a></li>
+        {% elif s == "trainers" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#trainers">Trainers</a></li>
+        {% elif s == "classes" and gym.feature_classes %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#classes">Classes</a></li>
         {% elif s == "gallery" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:gallery' %}">Gallery</a></li>
-        {% elif s == "bmi" %}<li class="nav-item"><a class="nav-link" href="/#bmi">BMI</a></li>
-        {% elif s == "join" %}<li class="nav-item"><a class="nav-link" href="/#contact">Contact</a></li>{% endif %}
+        {% elif s == "bmi" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#bmi">BMI</a></li>
+        {% elif s == "join" %}<li class="nav-item"><a class="nav-link" href="{% url 'website:home' %}#contact">Contact</a></li>{% endif %}
       {% endfor %}
     </ul>
     <button class="icon-btn ms-auto ms-lg-0" data-theme-toggle aria-label="Theme"></button>
     <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-sm d-none d-sm-inline-block">Login</a>
-    <a href="/#join" class="btn btn-gym btn-sm">Join now</a>
+    <a href="{% url 'website:home' %}#join" class="btn btn-gym btn-sm">Join now</a>
   </div>
 </nav>
 

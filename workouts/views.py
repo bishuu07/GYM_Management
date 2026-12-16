@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.db.models import Count
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.utils import STAFF, log_activity, role_required
@@ -89,13 +90,13 @@ def _simple_form(request, form_cls, obj, title, redirect_to, multipart=False):
 def exercise_form(request, pk=None):
     saved, resp = _simple_form(request, ExerciseForm, get_object_or_404(Exercise, pk=pk) if pk else None,
                                "Exercise", None, True)
-    return redirect("/workouts/?tab=exercises") if saved else resp
+    return redirect(reverse("workouts:index") + "?tab=exercises") if saved else resp
 
 
 @role_required(*COACH)
 def food_form(request, pk=None):
     saved, resp = _simple_form(request, FoodForm, get_object_or_404(Food, pk=pk) if pk else None, "Food", None)
-    return redirect("/workouts/?tab=foods") if saved else resp
+    return redirect(reverse("workouts:index") + "?tab=foods") if saved else resp
 
 
 @role_required(*COACH)
@@ -197,7 +198,7 @@ def assign(request, member_pk):
             member.diets.update(is_active=False)
             MemberDiet.objects.create(member=member, diet=diet)
             messages.success(request, f"Diet '{diet.name}' assigned.")
-    return redirect(f"/members/{member_pk}/#training")
+    return redirect(reverse("members:detail", args=[member_pk]) + "#training")
 
 
 @role_required(*COACH)
@@ -209,7 +210,7 @@ def suggest(request, member_pk):
         messages.success(request, f"Suggested & assigned: {plan.name} + {diet.name} "
                                   f"(BMI {p['bmi']}, {p['calories']} kcal, {p['protein']} g protein/day)."
                          + ("" if p["measured"] else " Tip: add a body measurement for a more accurate plan."))
-    return redirect(f"/members/{member_pk}/#training")
+    return redirect(reverse("members:detail", args=[member_pk]) + "#training")
 
 
 @role_required(*STAFF)

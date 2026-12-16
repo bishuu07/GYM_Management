@@ -121,7 +121,7 @@
 
   // ---------- PWA: register service worker ----------
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register((window.APP_ROOT || "/") + "sw.js").catch(() => {}));
   }
 
   // ---------- CountUp ----------

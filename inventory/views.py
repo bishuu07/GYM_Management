@@ -5,6 +5,7 @@ from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import F, Sum
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -135,7 +136,7 @@ def sell(request):
     if product.is_low:
         from notifications.services import staff_alert
 
-        staff_alert(f"Low stock: {product.name} ({product.stock} left)", level="warning", link="/inventory/shop/")
+        staff_alert(f"Low stock: {product.name} ({product.stock} left)", level="warning", link=reverse("inventory:shop"))
     msg = f"Sold {qty} × {product.name}."
     if member and not paid_now:
         msg += f" Added {total} to {member.full_name}'s bill."

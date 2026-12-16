@@ -83,7 +83,7 @@
       <h2 class="mb-0">${d.message}</h2>${m.name ? `<div class="text-muted">${m.name} · ${m.member_id} · ${m.plan || "no plan"}</div>` : ""}
       ${days}${m.expiry ? `<div class="small text-muted">Expiry ${m.expiry} BS</div>` : ""}
       ${m.due && parseFloat(m.due) > 0 ? `<div class="badge text-bg-warning fs-6 mt-2">Due ${cur} ${Number(m.due).toLocaleString("en-IN")}</div>` : ""}
-      ${!ok && m.id ? `<div class="mt-3"><a class="btn btn-gym" href="/members/${m.id}/">Renew now</a></div>` : ""}</div>`;
+      ${!ok && m.id ? `<div class="mt-3"><a class="btn btn-gym" href="{% url 'members:list' %}${m.id}/">Renew now</a></div>` : ""}</div>`;
     if (ok && d.result === "checkin") {
       const li = document.createElement("li");
       li.className = "list-group-item d-flex justify-content-between small animate__animated animate__fadeInDown";

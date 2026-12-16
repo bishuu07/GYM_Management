@@ -4,7 +4,10 @@ from .models import GymSettings
 def gym(request):
     from django.conf import settings
 
-    ctx = {"gym": GymSettings.load(), "saas_mode": settings.SAAS_MODE}
+    from django.urls import get_script_prefix
+
+    ctx = {"gym": GymSettings.load(), "saas_mode": settings.SAAS_MODE, "app_root": get_script_prefix(),
+           "platform": getattr(request, "platform", False)}
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
         from branches.models import Branch

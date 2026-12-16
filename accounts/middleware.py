@@ -15,7 +15,7 @@ class ForcePasswordChangeMiddleware:
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated and getattr(user, "must_change_password", False):
             allowed = (reverse("accounts:password_change"), reverse("accounts:logout"))
-            if not request.path.startswith(allowed + OPEN_PREFIXES):
+            if not (request.path.startswith(allowed) or request.path_info.startswith(OPEN_PREFIXES)):
                 if request.method == "GET":
                     messages.info(request, "Please choose your own password to continue.")
                 return redirect("accounts:password_change")

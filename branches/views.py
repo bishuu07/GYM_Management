@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import messages
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -38,7 +39,7 @@ def switch(request):
         request.session["branch_id"] = int(branch_id)
     else:
         request.session.pop("branch_id", None)
-    nxt = request.META.get("HTTP_REFERER", "/dashboard/")
+    nxt = request.META.get("HTTP_REFERER") or reverse("reports:dashboard")
     if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
-        nxt = "/dashboard/"
+        nxt = reverse("reports:dashboard")
     return redirect(nxt)

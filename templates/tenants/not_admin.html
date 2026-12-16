@@ -1,0 +1,11 @@
+{% extends "base_plain.html" %}
+{% block title %}Platform admin only{% endblock %}
+{% block body %}
+<div class="auth-wrap"><div class="glass auth-card text-center">
+  <i class="bi bi-shield-lock display-3 text-primary-gym"></i>
+  <h1>Platform admin only</h1>
+  <p class="text-muted">This page is for the platform administrator. If you own a gym, log in at your gym's own address
+  (it looks like <code>{{ request.scheme }}://{{ request.get_host }}/g/your-gym/accounts/login/</code>).</p>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-gym">Log out</button></form>
+</div></div>
+{% endblock %}

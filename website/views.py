@@ -244,7 +244,7 @@ def robots(request):
 def sitemap(request):
     from django.http import HttpResponse
 
-    urls = [request.build_absolute_uri("/"), request.build_absolute_uri(reverse("website:gallery"))]
+    urls = [request.build_absolute_uri(reverse("website:home")), request.build_absolute_uri(reverse("website:gallery"))]
     urls += [request.build_absolute_uri(a.get_absolute_url()) for a in GalleryAlbum.objects.filter(is_public=True)]
     body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return HttpResponse(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/'

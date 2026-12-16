@@ -6,8 +6,9 @@
 <meta property="og:type" content="website">
 {% if og_image %}<meta property="og:image" content="{{ og_image }}"><meta name="twitter:card" content="summary_large_image">{% elif gym.logo %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ gym.logo.url }}">{% endif %}
 <meta name="theme-color" content="{{ gym.primary_color }}">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/pwa-icon-192.png">
+<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="apple-touch-icon" href="{% url 'pwa_icon' 192 %}">
+<script>window.APP_ROOT = "{{ app_root|escapejs }}";</script>
 <meta name="mobile-web-app-capable" content="yes">
 {% if gym.favicon %}<link rel="icon" href="{{ gym.favicon.url }}">{% elif gym.logo %}<link rel="icon" href="{{ gym.logo.url }}">{% endif %}
 <link href="{% asset 'fonts_css' %}" rel="stylesheet">

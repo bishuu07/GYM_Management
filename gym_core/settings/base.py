@@ -1,5 +1,6 @@
 """Base settings shared by dev and prod."""
 import os
+import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -121,7 +122,13 @@ SAAS_MODE = env_bool("SAAS_MODE", False)
 SAAS_BASE_DOMAIN = env("SAAS_BASE_DOMAIN", "localhost")
 SAAS_MONTHLY_FEE = float(env("SAAS_MONTHLY_FEE", 1500))
 SAAS_TRIAL_DAYS = int(env("SAAS_TRIAL_DAYS", 14))
-SAAS_PUBLIC_SIGNUP = env_bool("SAAS_PUBLIC_SIGNUP", False)  # off = only the super admin adds gyms
+SAAS_PUBLIC_SIGNUP = env_bool("SAAS_PUBLIC_SIGNUP", False)  # on = gyms may register, but stay pending until approved
+# How a gym is reached: "subdomain" (powerhouse.gymapp.com) or "path" (gymapp.com/g/powerhouse/).
+# Use "path" on hosts that give you a single address, e.g. PythonAnywhere free.
+SAAS_ROUTING = env("SAAS_ROUTING", "subdomain")
+if sys.argv[1:2] == ["test"]:
+    # Tests describe a single-gym install; the SaaS tests switch it on themselves with override_settings.
+    SAAS_MODE, SAAS_PUBLIC_SIGNUP, SAAS_ROUTING = False, False, "subdomain"
 TENANTS_DIR = BASE_DIR / "tenants_data"
 
 AUTH_USER_MODEL = "accounts.User"
@@ -144,10 +151,10 @@ TIME_ZONE = "Asia/Kathmandu"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = env("MEDIA_ROOT", str(BASE_DIR / "media"))
 STORAGES = {
     "default": {"BACKEND": "tenants.storage.TenantFileSystemStorage"},  # media/t/<gym>/... per SaaS gym

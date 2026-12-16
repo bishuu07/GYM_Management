@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
+from django.urls import reverse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -136,7 +137,7 @@ def _range(request):
 @role_required("manager", "accountant", "receptionist")
 def report(request, kind):
     if kind == "collection":
-        return redirect(f"/payments/?{request.GET.urlencode()}")
+        return redirect(f"{reverse('payments:list')}?{request.GET.urlencode()}")
     if kind == "dues":
         return redirect("payments:dues")
     if kind == "expenses":

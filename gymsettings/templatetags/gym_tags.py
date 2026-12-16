@@ -48,7 +48,7 @@ def has_role(user, roles):
 
 @register.simple_tag(takes_context=True)
 def active(context, prefix):
-    path = context["request"].path
+    path = context["request"].path_info
     return "active" if path.startswith(prefix) else ""
 
 

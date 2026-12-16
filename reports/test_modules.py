@@ -340,12 +340,16 @@ class TenantTest(TransactionTestCase):
             TenantInvoice.record(a, 2)
             self.assertEqual(self.client.get("/members/", HTTP_HOST="alpha.gymapp.test").status_code, 200)
 
-            # signup page on the main domain
-            r = self.client.post("/saas/signup/", {"gym_name": "Gamma", "slug": "gamma", "owner_username": "g",
-                                                   "owner_phone": "9800000000", "password": "longpass123"},
+            # signup page on the main domain only files a request; the gym is not usable until approved
+            r = self.client.post("/saas/signup/", {"gym_name": "Gamma", "slug": "gamma", "owner_name": "G",
+                                                   "owner_username": "g", "owner_phone": "9800000000",
+                                                   "password": "Longpass!2083"},
                                  HTTP_HOST="gymapp.test")
-            self.assertContains(r, "Gamma is ready")
-            self.assertTrue(Tenant.objects.using("registry").filter(slug="gamma").exists())
+            self.assertContains(r, "will be checked and approved")
+            gamma = Tenant.objects.using("registry").get(slug="gamma")
+            self.assertTrue(gamma.is_pending)
+            self.assertFalse(gamma.db_path.exists())
+            self.assertEqual(self.client.get("/accounts/login/", HTTP_HOST="gamma.gymapp.test").status_code, 403)
 
 
 class SmokeNewPages(TestCase):

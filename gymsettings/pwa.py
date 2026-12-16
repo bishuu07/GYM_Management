@@ -5,6 +5,7 @@ import json
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
+from django.urls import get_script_prefix, reverse
 from PIL import Image, ImageDraw, ImageFont
 
 from .models import GymSettings
@@ -14,21 +15,23 @@ CACHE_VERSION = "gym-v3"
 
 def manifest(request):
     gym = GymSettings.load()
+    root = get_script_prefix()  # "/" or "/g/<gym>/"
     return JsonResponse({
         "name": gym.name, "short_name": gym.name[:12], "description": gym.tagline,
-        "start_url": "/dashboard/?source=pwa", "scope": "/", "display": "standalone",
+        "start_url": reverse("reports:dashboard") + "?source=pwa", "scope": root, "display": "standalone",
         "background_color": "#0d0d0f", "theme_color": gym.primary_color,
-        "icons": [{"src": f"/pwa-icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any maskable"}
+        "icons": [{"src": reverse("pwa_icon", args=[s]), "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any maskable"}
                   for s in (192, 512)],
         "shortcuts": [
-            {"name": "Check-in", "url": "/attendance/kiosk/"},
-            {"name": "My membership", "url": "/members/portal/"},
+            {"name": "Check-in", "url": reverse("attendance:kiosk")},
+            {"name": "My membership", "url": reverse("members:portal")},
         ],
     }, content_type="application/manifest+json")
 
 
 def service_worker(request):
-    core = [static("css/theme.css"), static("js/main.js"), "/offline/"]
+    offline = reverse("offline")
+    core = [static("css/theme.css"), static("js/main.js"), offline]
     js = f"""
 const CACHE = "{CACHE_VERSION}";
 const CORE = {json.dumps(core)};
@@ -48,7 +51,7 @@ self.addEventListener("fetch", e => {{
   }}
   if (req.mode === "navigate") {{
     // pages: network first, offline page when the internet / LAN is down
-    e.respondWith(fetch(req).catch(() => caches.match("/offline/")));
+    e.respondWith(fetch(req).catch(() => caches.match({json.dumps(offline)})));
   }}
 }});
 """

@@ -3,7 +3,7 @@
    choosing a day fills the normal AD value, so forms and the database stay in AD. */
 (function () {
   "use strict";
-  const API = "/setup/bs-calendar/";
+  const API = (window.APP_ROOT || "/") + "setup/bs-calendar/";
   const DAYS = ["आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि"];
   const ND = "०१२३४५६७८९";
   const ne = (n) => String(n).replace(/\d/g, (d) => ND[d]);

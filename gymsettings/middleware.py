@@ -13,7 +13,8 @@ class SetupWizardMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if not request.path.startswith(ALLOWED_PREFIXES):
+        # The SaaS platform address has no gym of its own, so it never needs the wizard.
+        if not getattr(request, "platform", False) and not request.path_info.startswith(ALLOWED_PREFIXES):
             if not GymSettings.load().setup_complete:
                 return redirect("gymsettings:wizard")
         return self.get_response(request)

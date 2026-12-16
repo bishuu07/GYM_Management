@@ -3,6 +3,7 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect
 
 from .models import ActivityLog
@@ -30,7 +31,7 @@ def role_required(*roles):
         def wrapper(request, *args, **kwargs):
             user = request.user
             if not user.is_authenticated:
-                return redirect(f"/accounts/login/?next={request.path}")
+                return redirect_to_login(request.get_full_path())
             if user.is_member:
                 return redirect("members:portal")
             # role_required() with no roles = owner only

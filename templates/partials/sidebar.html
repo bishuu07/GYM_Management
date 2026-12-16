@@ -1,5 +1,14 @@
 {% load gym_tags i18n %}
 <aside class="app-sidebar">
+  {% if platform %}
+  <a class="brand" href="{% url 'tenants:dashboard' %}"><div class="logo-dot"><i class="bi bi-buildings"></i></div><span>{% trans "Gym platform" %}</span></a>
+  <nav class="pb-4">
+    <div class="side-label">{% trans "Platform" %}</div>
+    <a class="side-link {% active '/saas/' %}" href="{% url 'tenants:dashboard' %}"><i class="bi bi-speedometer2"></i><span>{% trans "All gyms" %}</span></a>
+    <a class="side-link" href="{% url 'tenants:add' %}"><i class="bi bi-plus-circle"></i><span>{% trans "Add gym" %}</span></a>
+    <a class="side-link" href="{% url 'admin:index' %}" target="_blank"><i class="bi bi-database-gear"></i><span>{% trans "Django admin" %}</span></a>
+  </nav>
+  {% else %}
   <a class="brand" href="{% url 'reports:dashboard' %}">
     {% if gym.logo %}<img src="{{ gym.logo.url }}" alt="{{ gym.name }} logo">{% else %}<div class="logo-dot"><i class="bi bi-lightning-charge-fill"></i></div>{% endif %}
     <span>{{ gym.name|truncatechars:16 }}</span>
@@ -63,10 +72,11 @@
     <a class="side-link {% active '/setup/backup' %}" href="{% url 'gymsettings:backup' %}"><i class="bi bi-cloud-arrow-down"></i><span>{% trans "Backup" %}</span></a>
     <a class="side-link {% active '/setup/devices' %}" href="{% url 'gymsettings:devices' %}"><i class="bi bi-fingerprint"></i><span>{% trans "Biometric devices" %}</span></a>
     {% if saas_mode and user.is_superuser and not request.tenant %}<a class="side-link {% active '/saas/' %}" href="{% url 'tenants:dashboard' %}"><i class="bi bi-buildings"></i><span>{% trans "SaaS platform" %}</span></a>{% endif %}
-    <a class="side-link" href="/api/v1/" target="_blank"><i class="bi bi-braces"></i><span>{% trans "REST API" %}</span></a>
+    <a class="side-link" href="{{ app_root }}api/v1/" target="_blank"><i class="bi bi-braces"></i><span>{% trans "REST API" %}</span></a>
     {% endif %}
     {% if gym.feature_website %}
     <a class="side-link" href="{% url 'website:home' %}" target="_blank"><i class="bi bi-globe2"></i><span>{% trans "Public website" %}</span></a>
     {% endif %}
   </nav>
+  {% endif %}
 </aside>

@@ -248,7 +248,7 @@ def add_measurement(request, pk):
         messages.success(request, f"Measurement saved. BMI: {mm.bmi or '-'}")
     else:
         messages.error(request, "Please check the measurement values.")
-    return redirect(f"/members/{pk}/#progress")
+    return redirect(reverse("members:detail", args=[pk]) + "#progress")
 
 
 @role_required(*FRONT_DESK)

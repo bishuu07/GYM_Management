@@ -8,7 +8,7 @@
     {% if gym.map_embed_url %}<iframe src="{{ gym.map_embed_url }}" class="w-100 rounded mt-3" style="height:240px;border:0" loading="lazy" title="Map"></iframe>{% endif %}
   </div>
   <div class="col-lg-6" data-aos="fade-up" data-aos-delay="100"><div class="card p-4">
-    <form method="post" action="/" novalidate>{% csrf_token %}<div class="row">{% for field in form %}{% include "partials/field.html" with col="col-md-6" %}{% endfor %}</div>
+    <form method="post" action="{% url 'website:home' %}" novalidate>{% csrf_token %}<div class="row">{% for field in form %}{% include "partials/field.html" with col="col-md-6" %}{% endfor %}</div>
       <button class="btn btn-gym w-100 btn-lg">Send <i class="bi bi-send"></i></button></form>
   </div></div>
 </div></div></section>

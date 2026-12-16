@@ -2,7 +2,7 @@
 {% block title %}{{ diet.name }}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2" data-aos="fade-down">
-  <div><a href="/workouts/?tab=diets" class="small text-muted"><i class="bi bi-arrow-left"></i> Diet plans</a>
+  <div><a href="{% url 'workouts:index' %}?tab=diets" class="small text-muted"><i class="bi bi-arrow-left"></i> Diet plans</a>
     <h1 class="page-title">{{ diet.name }}</h1><p class="page-sub mb-0">{{ diet.get_goal_display }}{% if diet.generated %} · <span class="text-accent"><i class="bi bi-stars"></i> smart suggestion</span>{% endif %}</p></div>
   <div class="d-flex gap-2 no-print"><button onclick="print()" class="btn btn-outline-light"><i class="bi bi-printer"></i> Print</button>
     {% if can_edit %}<a href="{% url 'workouts:diet_edit' diet.pk %}" class="btn btn-outline-light"><i class="bi bi-pencil"></i> Edit</a>{% endif %}</div>
