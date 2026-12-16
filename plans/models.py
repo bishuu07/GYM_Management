@@ -39,6 +39,9 @@ class Plan(models.Model):
     color = models.CharField(max_length=9, default="#ff3c00")
     is_featured = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    # Made on the fly for a "custom duration" (e.g. 45 days) at the front desk. Never offered as a plan;
+    # the price is set on each subscription.
+    is_custom = models.BooleanField(default=False, editable=False)
 
     class Meta:
         ordering = ["price"]

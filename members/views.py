@@ -24,7 +24,7 @@ from gymsettings.nepal import bs_str
 from notifications.services import notify_member
 from payments.models import Payment
 from payments.services import record_payment
-from plans.services import create_subscription
+from plans.services import create_subscription, custom_plan
 from reports.exporting import export_response
 
 from .forms import FreezeForm, ImportForm, MeasurementForm, MemberForm
@@ -102,8 +102,11 @@ def member_create(request):
         log_activity(request.user, "created", member)
         cd = form.cleaned_data
         if cd.get("plan"):
-            sub = create_subscription(member, cd["plan"], cd.get("start_date"), cd.get("discount") or 0,
-                                      cd.get("coupon_code"), request.user)
+            plan, price = cd["plan"], None
+            if plan == MemberForm.CUSTOM:
+                plan, price = custom_plan(cd["custom_value"], cd["custom_unit"]), cd["custom_price"]
+            sub = create_subscription(member, plan, cd.get("start_date"), cd.get("discount") or 0,
+                                      cd.get("coupon_code"), request.user, price=price)
             if cd.get("paid_amount"):
                 record_payment(member, cd["paid_amount"], cd.get("payment_method") or "cash", sub, request.user)
         member.refresh_status()

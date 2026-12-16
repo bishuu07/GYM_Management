@@ -80,7 +80,7 @@ def holidays(request):
 
 @role_required(*STAFF)
 def plan_list(request):
-    plans = Plan.objects.all()
+    plans = Plan.objects.filter(is_custom=False)
     return render(request, "plans/list.html", {"plans": plans, "coupons": Coupon.objects.order_by("-valid_to")})
 
 
@@ -166,26 +166,42 @@ def cancel_subscription(request, pk):
 
 @role_required(*STAFF)
 def quote(request):
-    """AJAX price preview for the renew / add-member forms."""
-    plan = Plan.objects.filter(pk=request.GET.get("plan")).first()
-    if not plan:
-        return JsonResponse({"ok": False})
-    member = Member.objects.filter(pk=request.GET.get("member")).first()
-    first = member is None or not member.subscriptions.exists()
-    sub = Subscription(member=member, plan=plan, price=plan.price,
-                       admission_fee=plan.get_admission_fee() if first else 0,
-                       discount=_decimal(request.GET.get("discount")),
-                       start_date=renewal_start_date(member) if member else None)
-    if sub.start_date is None:
-        from django.utils import timezone
+    """AJAX price preview for the renew / add-member forms. plan=custom&custom_value=45&custom_unit=days
+    &custom_price=3000 previews a custom duration; start=YYYY-MM-DD previews a chosen start day."""
+    from datetime import date
 
-        sub.start_date = timezone.localdate()
+    from django.utils import timezone
+
+    if request.GET.get("plan") == "custom":
+        try:
+            value = int(request.GET.get("custom_value") or 0)
+        except ValueError:
+            value = 0
+        if not 1 <= value <= 3650:
+            return JsonResponse({"ok": False})
+        unit = "months" if request.GET.get("custom_unit") == "months" else "days"
+        plan = Plan(name="Custom", duration_value=value, duration_unit=unit, price=0)
+        price = _decimal(request.GET.get("custom_price"))
+    else:
+        plan = Plan.objects.filter(pk=request.GET.get("plan") or None).first()
+        if not plan:
+            return JsonResponse({"ok": False})
+        price = plan.price
+    member = Member.objects.filter(pk=request.GET.get("member") or None).first()
+    first = member is None or not member.subscriptions.exists()
+    try:
+        start = date.fromisoformat(request.GET.get("start") or "")
+    except ValueError:
+        start = renewal_start_date(member) if member else timezone.localdate()
+    sub = Subscription(member=member, plan=plan, price=price,
+                       admission_fee=plan.get_admission_fee() if first else 0,
+                       discount=_decimal(request.GET.get("discount")), start_date=start)
     code = (request.GET.get("coupon") or "").strip()
     coupon_msg = ""
     if code:
         coupon = Coupon.objects.filter(code__iexact=code).first()
         if coupon and coupon.is_valid():
-            sub.discount += coupon.discount_for(plan.price)
+            sub.discount += coupon.discount_for(price)
             coupon_msg = f"{coupon.name} applied"
         else:
             coupon_msg = "Invalid coupon"

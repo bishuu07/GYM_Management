@@ -7,21 +7,35 @@ from django.utils import timezone
 from .models import Subscription
 
 
+def custom_plan(duration_value, duration_unit):
+    """The hidden plan behind a front-desk "custom duration" (e.g. 45 days, 2 months). One per duration."""
+    from .models import Plan
+
+    unit = "months" if duration_unit == "months" else "days"
+    label = f"{duration_value} {unit if duration_value != 1 else unit.rstrip('s')}"
+    plan, _ = Plan.objects.get_or_create(
+        is_custom=True, duration_value=duration_value, duration_unit=unit,
+        defaults={"name": f"Custom {label}", "price": 0, "is_active": False})
+    return plan
+
+
 @transaction.atomic
 def create_subscription(member, plan, start_date=None, discount=0, coupon=None, user=None,
-                        charge_admission=None, note=""):
-    """Create a subscription. Admission fee is charged only on the member's first plan by default."""
+                        charge_admission=None, note="", price=None):
+    """Create a subscription. Admission fee is charged only on the member's first plan by default.
+    `price` overrides the plan's price (used for custom durations)."""
     start_date = start_date or timezone.localdate()
+    price = plan.price if price is None else Decimal(price)
     if charge_admission is None:
         charge_admission = not member.subscriptions.exists()
     discount = Decimal(discount or 0)
     if coupon and coupon.is_valid():
-        discount += coupon.discount_for(plan.price)
+        discount += coupon.discount_for(price)
     else:
         coupon = None
     sub = Subscription(
         member=member, plan=plan, start_date=start_date,
-        price=plan.price, admission_fee=plan.get_admission_fee() if charge_admission else 0,
+        price=price, admission_fee=plan.get_admission_fee() if charge_admission else 0,
         discount=discount, coupon=coupon, created_by=user, note=note,
     )
     sub.save(recalculate=True)

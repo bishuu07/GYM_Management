@@ -81,6 +81,11 @@
     <div class="step-pane d-none" data-pane="3"><div class="row">
       {% include "partials/field.html" with field=form.plan %}
       {% include "partials/field.html" with field=form.start_date %}
+      <div class="col-12" id="customBox"><div class="row">
+        {% include "partials/field.html" with field=form.custom_value col="col-md-4" %}
+        {% include "partials/field.html" with field=form.custom_unit col="col-md-4" %}
+        {% include "partials/field.html" with field=form.custom_price col="col-md-4" %}
+      </div></div>
       {% include "partials/field.html" with field=form.discount col="col-md-4" %}
       {% include "partials/field.html" with field=form.coupon_code col="col-md-4" %}
       <div class="col-md-4"></div>
@@ -167,17 +172,23 @@
   if (plan) {
     const box = document.getElementById("quoteBox");
     let total = 0;
+    const customBox = document.getElementById("customBox");
+    const val = id => document.getElementById(id).value;
     async function quote() {
+      customBox.style.display = plan.value === "custom" ? "" : "none";
       if (!plan.value) { box.style.display = "none"; return; }
-      const q = new URLSearchParams({ plan: plan.value, discount: document.getElementById("id_discount").value || 0, coupon: document.getElementById("id_coupon_code").value });
+      const q = new URLSearchParams({ plan: plan.value, discount: val("id_discount") || 0, coupon: val("id_coupon_code"),
+        start: val("id_start_date"), custom_value: val("id_custom_value"), custom_unit: val("id_custom_unit"),
+        custom_price: val("id_custom_price") });
       const d = await (await fetch("{% url 'plans:quote' %}?" + q)).json();
-      if (!d.ok) return;
+      if (!d.ok) { box.style.display = "none"; return; }
       box.style.display = ""; box.classList.add("animate__animated", "animate__fadeIn");
       const f = v => "{{ gym.currency_symbol }} " + Number(v).toLocaleString("en-IN");
       qPrice.textContent = f(d.price); qAdm.textContent = f(d.admission); qDisc.textContent = f(d.discount); qVat.textContent = f(d.vat);
       qTotal.textContent = f(d.total); qDates.textContent = d.start + " → " + d.end; qCoupon.textContent = d.coupon; total = d.total;
     }
-    ["change", "input"].forEach(ev => ["id_plan", "id_discount", "id_coupon_code"].forEach(id => document.getElementById(id).addEventListener(ev, quote)));
+    ["change", "input"].forEach(ev => ["id_plan", "id_discount", "id_coupon_code", "id_start_date", "id_custom_value",
+      "id_custom_unit", "id_custom_price"].forEach(id => document.getElementById(id).addEventListener(ev, quote)));
     document.getElementById("payFull").onclick = () => { document.getElementById("id_paid_amount").value = total; };
     quote();
   }

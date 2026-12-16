@@ -163,6 +163,9 @@ def enroll_start(request, kind, pk):
         person = get_object_or_404(Staff, pk=pk)
     else:
         person = get_object_or_404(Member, pk=pk)
+        if not person.subscriptions.exclude(status="cancelled").exists():
+            return JsonResponse({"error": "Give this member a plan first (Renew / add plan on their profile), "
+                                          "then register the fingerprint."}, status=400)
         person.refresh_status()
     try:
         finger = int(request.POST.get("finger", 6))

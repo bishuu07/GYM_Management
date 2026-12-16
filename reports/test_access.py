@@ -387,7 +387,7 @@ class EnrollTest(Base):
         owner = User.objects.create_user("owner", password="pass12345", role=User.OWNER)
         self.client.force_login(owner)
         data = {"full_name": "Sita", "gender": "F", "phone": "9841000002", "branch": self.branch.pk,
-                "joined_date": self.today, "enroll": "1"}
+                "joined_date": self.today, "enroll": "1", "plan": self.plan.pk}
         r = self.client.post(reverse("members:add"), data)
         self.assertTrue(r["Location"].endswith("?enroll=1"), r["Location"])
         page = self.client.get(r["Location"])
@@ -401,3 +401,68 @@ class EnrollTest(Base):
         r = self.client.post(reverse("attendance:enroll", args=["member", sita.pk]), {"finger": "6"})
         self.assertEqual(r.status_code, 400)
         self.assertIn("No active door device", r.json()["error"])
+
+
+class RegistrationPlanTest(Base):
+    """A new member must get a plan (or a custom duration) when registered; it counts from the chosen day."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(User.objects.create_user("desk", password="pass12345", role=User.OWNER))
+
+    def data(self, **extra):
+        return {"full_name": "Sita Rai", "gender": "F", "phone": "9841000009", "branch": self.branch.pk,
+                "joined_date": self.today, **extra}
+
+    def test_plan_is_required(self):
+        r = self.client.post(reverse("members:add"), self.data())
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Choose a plan, or a custom duration")
+        self.assertFalse(Member.objects.filter(full_name="Sita Rai").exists())
+
+    def test_plan_counts_from_start_day_and_opens_the_door(self):
+        start = self.today - timedelta(days=3)
+        self.client.post(reverse("members:add"), self.data(plan=self.plan.pk, start_date=start))
+        m = Member.objects.get(full_name="Sita Rai")
+        sub = m.current_subscription
+        self.assertEqual((sub.start_date, sub.end_date), (start, self.plan.end_date_for(start)))
+        self.assertEqual(m.status, Member.ACTIVE)
+        self.assertTrue(m.can_check_in())
+
+    def test_custom_days_with_own_price(self):
+        r = self.client.post(reverse("members:add"), self.data(plan="custom", custom_value=45, custom_unit="days",
+                                                               custom_price="3000"))
+        self.assertEqual(r.status_code, 302)
+        m = Member.objects.get(full_name="Sita Rai")
+        sub = m.current_subscription
+        self.assertEqual(sub.start_date, self.today)  # empty start date = today
+        self.assertEqual(sub.end_date, self.today + timedelta(days=44))
+        self.assertEqual(sub.price, 3000)
+        self.assertEqual(sub.final_amount, 3000 + 1000)  # + admission on the first plan
+        self.assertEqual(m.status, Member.ACTIVE)
+        # the custom duration is not offered as a plan anywhere
+        self.assertTrue(sub.plan.is_custom)
+        self.assertNotContains(self.client.get(reverse("plans:list")), "Custom 45 days")
+
+    def test_custom_months_needs_duration_and_price(self):
+        r = self.client.post(reverse("members:add"), self.data(plan="custom", custom_unit="months"))
+        self.assertContains(r, "How many days or months?")
+        self.assertContains(r, "Enter the price for this duration")
+        self.client.post(reverse("members:add"), self.data(plan="custom", custom_value=2, custom_unit="months",
+                                                           custom_price="4500"))
+        from plans.models import add_months
+
+        sub = Member.objects.get(full_name="Sita Rai").current_subscription
+        self.assertEqual(sub.end_date, add_months(self.today, 2) - timedelta(days=1))
+        self.assertEqual((sub.price, sub.plan.duration_label), (4500, "2 months"))
+
+    def test_quote_previews_custom_duration_and_start(self):
+        r = self.client.get(reverse("plans:quote"), {"plan": "custom", "custom_value": 10, "custom_unit": "days",
+                                                     "custom_price": "800", "start": "2026-01-05"}).json()
+        self.assertEqual((r["start"], r["end"], r["price"]), ("2026-01-05", "2026-01-14", "800"))
+
+    def test_no_fingerprint_before_a_plan(self):
+        BiometricDevice.objects.create(branch=self.branch, ip="192.168.1.50", name="Front door")
+        r = self.client.post(reverse("attendance:enroll", args=["member", self.member.pk]))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("plan first", r.json()["error"])
